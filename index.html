@@ -1121,6 +1121,13 @@ function sectionsView(k) {
     const x = secs[i];
     if (x.f && x.f.type && !x.f.src && !x.topics && !x.saved && x.a.length && x.a.every(q => secs.some(y => y !== x && y.f && y.f.src && !y.f.type && !y.saved && y.a.includes(q)))) secs.splice(i, 1);
   }
+  // خانات MCQ/Written (العادية وبتاعة الدكاترة) الأول، وبعدها خانات التاجات (Extra وغيرها)
+  {
+    const isTag = x => x.f && x.f.src && !x.f.type && !x.saved && !x.topics && !TAIL_TAGS.includes(x.f.src);
+    const tagBoxes = secs.filter(isTag), rest = secs.filter(x => !isTag(x));
+    let last = -1; rest.forEach((x, i) => { if (x.f && x.f.type) last = i; });
+    if (tagBoxes.length && last >= 0) { rest.splice(last + 1, 0, ...tagBoxes); secs.length = 0; rest.forEach(x => secs.push(x)); }
+  }
   app.innerHTML = topBar() + BK('‹ المحاضرات') + crumb() + '<h2>' + esc(lecName(k)) + '</h2>' +
     secs.map((s, n) => {
       const bt = '<button class="sub sec" data-n="' + n + '"><b>' + esc(s.t) + '</b><br>' + (s.plain
