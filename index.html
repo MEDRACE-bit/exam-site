@@ -1086,6 +1086,8 @@ const FOCUS_TAG = 'DR FOCUS';
 const INNER_TAGS = ['أسئلة الدكتور', 'EXTRA', 'أسئلة سنين سابقة', 'أسئلة على كل نقاط المحاضرة', 'أسئلة تجميعة دكتورة احلام'];
 // خانة لوحدها بتظهر تحت كل الأسئلة (بعد MCQ / Written)
 const TAIL_TAGS = ['أسئلة اثناء الشرح', 'أسئلة زيادة (وسط المحاضرة)'];
+// خانات بتاجات بتتفتح بسهم من خانة MCQ/Written بدل ما تظهر لوحدها (الأسئلة بتفضل جوه خانة MCQ كمان)
+const ARROW_TAGS = ['أسئلة الـ Regulation'];
 // 5) question sections of a lecture: all / important / by source / by type
 function sectionsView(k) {
   if (k === undefined) k = curLec;
@@ -1104,6 +1106,12 @@ function sectionsView(k) {
     aus.forEach(au => secs.push({t: nm + ' (' + au + ')', f: {type: t, src: au}, a: a2.filter(q => q.source_tag === au)}));
   });
   TAIL_TAGS.forEach(tg => { const a3 = arr.filter(q => q.source_tag === tg); if (a3.length) secs.push({t: tg, f: {src: tg}, a: a3}); });
+  ARROW_TAGS.forEach(tg => {
+    const ab = secs.find(x => x.f && x.f.src === tg && !x.f.type && !x.saved && !x.topics);
+    if (!ab || !ab.a.length) return;
+    const host = secs.find(x => x.f && x.f.type === ab.a[0].type && !x.f.src && !x.saved && x.a.includes(ab.a[0]));
+    if (host) { (host.topics = host.topics || []).push(ab); secs.splice(secs.indexOf(ab), 1); }
+  });
   // محاضرة كلها ريتن ومقسمة لمواضيع (خانات): زر Written واحد عليه سهم ▾ يفتح المواضيع
   {
     const SOLO = ['فايل 35'];
@@ -1139,7 +1147,7 @@ function sectionsView(k) {
     }).join('');
   bindTop(); on('#bk', () => lecturesView(curSub));
   document.querySelectorAll('.warw').forEach(w => w.onclick = e => { e.stopPropagation(); const d = w.parentNode.nextElementSibling, op = d.style.display === 'none'; d.style.display = op ? 'block' : 'none'; w.textContent = op ? '▴' : '▾' });
-  document.querySelectorAll('.wtp').forEach(b => b.onclick = () => { const sc = secs[+b.dataset.n]; startQuiz({type: 'written', src: sc.topics[+b.dataset.j].f.src}); });
+  document.querySelectorAll('.wtp').forEach(b => b.onclick = () => { const sc = secs[+b.dataset.n]; startQuiz({type: sc.f.type, src: sc.topics[+b.dataset.j].f.src}); });
   document.querySelectorAll('.sec').forEach(b => b.onclick = () => {
     const sc = secs[+b.dataset.n];
     if (sc.saved) return savedTypes(k);
