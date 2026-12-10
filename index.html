@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn:disabled{opacity:.5}
 .ic{display:inline-block;width:50px;height:50px;vertical-align:middle;margin-inline-end:10px}.ic svg,.ic img{width:100%;height:100%;display:block;object-fit:contain}
 .btn.ok{background:#1f7a3d}.btn.no{background:#555}
-.link{background:none;border:0;color:#e88;padding:6px}.link.rbox{display:block;margin:12px auto 0;padding:9px 22px;border:1.5px solid #e88;border-radius:14px}.rrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}.rrow .rbox{margin:0}.pay-info a,.blk a{color:#ffd54a;font-weight:700;text-decoration:underline}
+.link{background:none;border:0;color:#e88;padding:6px}.link.rbox{display:block;margin:12px auto 0;padding:9px 22px;border:1.5px solid #e88;border-radius:14px}.rrow{display:flex;gap:8px;justify-content:center;flex-wrap:nowrap;margin-top:12px}.rrow .rbox{margin:0;flex:1 1 0;min-width:0;padding:9px 4px;font-size:.88rem;text-align:center;line-height:1.35}.pay-info a,.blk a{color:#ffd54a;font-weight:700;text-decoration:underline}
 .back{display:inline-flex;align-items:center;gap:6px;background:#2a1414;border:1px solid #c0262d;color:#ffd0d0;border-radius:14px;padding:8px 18px;margin:8px 0;font:inherit;font-weight:700;cursor:pointer}.back:active{background:#3a1c1c}.bar .back{margin:0}
 .pill{background:#3a1c1c;border:0;border-radius:20px;padding:6px 12px}
 .qrrow{display:flex;justify-content:flex-end;margin:6px 0}
@@ -1353,8 +1353,16 @@ function quizView() {
   app.innerHTML = topBar() + `<div class="bar"><button class="back" id="bk">‹ رجوع</button><span>${i + 1} / ${qs.length}</span><span><button class="svb" id="st">${saved.has(q.id) ? '★ محفوظ' : '☆ حفظ'}</button>${foldersOk && !(stBack && stBack.qs === qs) ? ' <button class="svb" id="fl" type="button">📁</button>' : ''}</span></div>
     <div class="card"><div id="fnm" class="fnm" style="display:none;color:#c0262d;font-weight:700;margin-bottom:6px"></div><small>${shuffled ? '🔀 ترتيب عشوائي · ' : ''}${q.is_key_point ? '⭐ ' : ''}${esc(q.chapter || '')} ${q.source_tag && q.source_tag !== FOCUS_TAG ? '· ' + esc(q.source_tag) : ''}</small>
     <p class="q" dir="auto">${esc(q.body)}</p><div id="ans"></div></div>
-    <div class="row"><button id="pv">السابق</button><button id="nx">التالي</button></div><div class="rrow"><button class="link rbox" id="rs">🔄 حل من الأول</button><button class="link rbox" id="sh">🔀 لخبط الأسئلة</button></div>`;
+    <div class="row"><button id="pv">السابق</button><button id="nx">التالي</button></div><div class="rrow"><button class="link rbox" id="cpq">📋 نسخ السؤال</button><button class="link rbox" id="rs">🔄 حل من الأول</button><button class="link rbox" id="sh">🔀 لخبط الأسئلة</button></div>`;
   paintFnm(q); bindTop(); on('#bk', () => stBack && stBack.qs === qs ? stBack.f() : fromSaved ? (fromFolder ? folderView(fromFolder) : savedTypes()) : sectionsView()); on('#fl', () => folderPicker(q)); on('#pv', () => go(-1)); on('#nx', () => go(1));
+  on('#cpq', async () => {
+    const t = q.body + ((q.choices || []).length ? '\n' + q.choices.map((c, k) => 'ABCDE'[k] + ') ' + c).join('\n') : '');
+    let ok = false;
+    try { await navigator.clipboard.writeText(t); ok = true } catch (e) {
+      try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove() } catch (e2) {}
+    }
+    const b = $('#cpq'); if (b) { b.textContent = ok ? '✅ اتنسخ' : '⚠️ ماتنسخش'; setTimeout(() => { const b2 = $('#cpq'); if (b2) b2.textContent = '📋 نسخ السؤال' }, 1500) }
+  });
   on('#rs', async () => {
     if (!confirm('هتمسح تقدمك في الأسئلة دي وتبدأ من الأول. الأسئلة المحفوظة هتفضل زي ما هي. متأكد؟')) return;
     const btn = $('#rs'); if (btn) btn.disabled = true;
