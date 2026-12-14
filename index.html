@@ -120,7 +120,7 @@ let folders = [], fitems = {}, foldersOk = false, fromFolder = null;
 const inFolder = id => folders.some(f => fitems[f.id] && fitems[f.id].has(id));
 const folderNames = id => folders.filter(f => fitems[f.id] && fitems[f.id].has(id)).map(f => f.name);
 function paintFnm(q) { const el = document.getElementById('fnm'); if (!el) return; const n = folderNames(q.id); el.innerHTML = n.length ? '📁 ' + n.map(esc).join(' ، ') : ''; el.style.display = n.length ? '' : 'none' }
-let subs = [], meta = [], metaFor = null, curYear = 0, curBlock = null, curSub = null, curLec = null;
+let metaAt = 0, subs = [], meta = [], metaFor = null, curYear = 0, curBlock = null, curSub = null, curLec = null;
 
 function accMsg(e) {
   const st = e && e.status;
@@ -1022,7 +1022,7 @@ const backFromLec = () => subs.filter(x => x.year === curYear && x.block === cur
 let pracMode = false;
 const isPrac = c => /^\s*practical\b/i.test(c || '');
 async function loadLecMeta(sub) {
-  if (metaFor === sub.id) return true;
+  if (metaFor === sub.id && Date.now() - metaAt < 60000) return true;
   loading();
   const [m, a, b, fo, fi] = await Promise.all([
     fetchAll(() => sb.from('questions').select('id,type,chapter,source_tag,is_key_point').eq('subject_id', sub.id).order('id')),
@@ -1038,9 +1038,14 @@ async function loadLecMeta(sub) {
   foldersOk = !fo.error && !fi.error; folders = foldersOk ? fo.data : []; fitems = {};
   folders.forEach(f => { fitems[f.id] = new Set() });
   if (foldersOk) fi.data.forEach(x => { if (fitems[x.folder_id]) fitems[x.folder_id].add(x.question_id) });
-  metaFor = sub.id;
+  metaFor = sub.id; metaAt = Date.now();
   return true;
 }
+// محاضرات بتتعرض في خانة واحدة (لما تدوس عليها بتطلع المحاضرات منفصلة، والأسئلة مش متدمجة)
+const LEC_GROUPS = [{y: 3, n: /patho/i, b: /renal|urin|kidney/i, members: [/^\s*4\s*-/, /^\s*5\s*-/]}];
+let openGroup = null;
+const groupOf = sub => LEC_GROUPS.find(g => g.y === sub.year && g.n.test(sub.name || '') && g.b.test(sub.block || ''));
+const groupName = ks => { const p = ks.map(k => { const m = /^\s*(\d+)\s*-\s*(.*)$/.exec(k); return m ? [m[1], m[2]] : ['', k] }); return p.every(x => x[0]) ? p.map(x => x[0]).join(' & ') + ' - ' + p.map(x => x[1]).join(' & ') : ks.join(' & ') };
 async function lecturesView(sub) {
   view = 'lectures'; curSub = sub; curLec = null;
   if (!(pracMode ? unlocked() : canBlock(sub.year, sub.block))) {
@@ -1065,7 +1070,25 @@ async function lecturesView(sub) {
   let html = topBar() + BK(subs.filter(x => x.year === curYear && x.block === curBlock).length === 1 ? '‹ البلوكات' : '‹ المواد') + crumb() + '<h2>' + icon(sub.name) + (pracMode ? 'PRACTICAL - ' : '') + esc(sub.name) + '</h2>';
   if (!Object.keys(groups).length) html += '<p>لسه مفيش أسئلة في ' + (pracMode ? 'العملي ده' : 'المادة دي') + '</p>';
   else {
-    const ks = Object.keys(groups).sort(lecCmp);
+    let ks = Object.keys(groups).sort(lecCmp);
+    const grp = !pracMode && groupOf(sub);
+    const gks = grp ? ks.filter(k => grp.members.some(re => re.test(k))) : [];
+    if (openGroup && (openGroup.sid !== sub.id || gks.length < 2)) openGroup = null;
+    if (grp && gks.length > 1) {
+      if (openGroup) {
+        html = topBar() + BK('‹ المحاضرات') + crumb() + '<h2>' + icon(sub.name) + esc(groupName(gks)) + '</h2>';
+        gks.forEach(k => { html += card(k, lecName(k), groups[k]) });
+        app.innerHTML = html; bindTop(); on('#bk', () => { openGroup = null; lecturesView(sub) });
+        document.querySelectorAll('.lec').forEach(b => b.onclick = () => sectionsView(b.dataset.k));
+        return;
+      }
+      const all = [].concat(...gks.map(k => groups[k]));
+      ks = ks.filter(k => gks.indexOf(k) < 0);
+      const first = ks.filter(k => lecCmp(k, gks[0]) < 0);
+      first.forEach(k => { html += card(k, lecName(k), groups[k]) });
+      html += '<div class="lrow"><button class="sub lec lgrp"><b>' + esc(groupName(gks)) + '</b><br><small>' + solvedIn(all) + ' / ' + all.length + ' سؤال</small>' + bar(solvedIn(all), all.length) + '</button></div>';
+      ks = ks.filter(k => first.indexOf(k) < 0);
+    }
     if (/امتحانات السنين/.test(sub.name)) {
       [['امتحانات دفعة 35', /35/], ['امتحانات دفعة 34', /34/]].forEach(([t, re]) => {
         const part = ks.filter(k => re.test(k)); if (!part.length) return;
@@ -1076,7 +1099,7 @@ async function lecturesView(sub) {
     } else ks.forEach(k => { html += card(k, lecName(k), groups[k]) });
   }
   app.innerHTML = html; bindTop(); on('#bk', backFromLec);
-  document.querySelectorAll('.lec').forEach(b => b.onclick = () => sectionsView(b.dataset.k));
+  document.querySelectorAll('.lec').forEach(b => b.onclick = () => { if (b.classList.contains('lgrp')) { openGroup = {sid: sub.id}; lecturesView(sub) } else sectionsView(b.dataset.k) });
 }
 
 // تصنيفات بتتعرض بين قوسين جنب MCQ/Written بدل ما تبقى قسم لوحدها
