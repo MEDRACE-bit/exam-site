@@ -1042,7 +1042,7 @@ async function loadLecMeta(sub) {
   return true;
 }
 // محاضرات بتتعرض في خانة واحدة (لما تدوس عليها بتطلع المحاضرات منفصلة، والأسئلة مش متدمجة)
-const LEC_GROUPS = [{y: 3, n: /patho/i, b: /renal|urin|kidney/i, members: [/^\s*4\s*-/, /^\s*5\s*-/]}];
+const LEC_GROUPS = [];   // مفيش دمج دلوقتي (مثال: {y: 3, n: /patho/i, b: /renal/i, members: [/^\s*4\s*-/, /^\s*5\s*-/]})
 let openGroup = null;
 const groupOf = sub => LEC_GROUPS.find(g => g.y === sub.year && g.n.test(sub.name || '') && g.b.test(sub.block || ''));
 const groupName = ks => { const p = ks.map(k => { const m = /^\s*(\d+)\s*-\s*(.*)$/.exec(k); return m ? [m[1], m[2]] : ['', k] }); return p.every(x => x[0]) ? p.map(x => x[0]).join(' & ') + ' - ' + p.map(x => x[1]).join(' & ') : ks.join(' & ') };
