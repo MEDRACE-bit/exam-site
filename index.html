@@ -87,6 +87,45 @@ body.hid #app{filter:blur(40px);pointer-events:none}
 body.hid::after{content:'🔒 المحتوى محمي';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0d0606;color:#fff;font-size:20px;z-index:100000}
 @media print{body{display:none!important}}
 .stk-w{margin-inline-start:auto;display:flex;gap:6px;flex:none}.stk{width:auto;margin:0;padding:5px 10px;border-radius:8px;border:1px solid #3a1c1c;background:#1b0d0d;color:#fff;font-size:.8em}.stk.on{background:#c0262d;border-color:#ff5a5a}.stk:disabled{opacity:.35;cursor:default}
+
+/* اختبر نفسك - شكل شاشة الامتحان (CBT) بألوان الموقع */
+.cb{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"q hd" "q user" "q side";grid-template-rows:auto auto 1fr;gap:10px;align-items:start;color:#f4eaea;margin:8px 0}
+.cbq{grid-area:q;background:#241212;border:1px solid #3a1c1c;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.cbqh{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid #3a1c1c;background:#1b0d0d;color:#f4eaea}
+.cbqh .fz{background:#c0262d;color:#fff;border:0;border-radius:6px;padding:3px 10px;margin-left:5px;font-weight:700;cursor:pointer}
+.cbqb{padding:14px 12px;min-height:160px;flex:1;background-repeat:repeat;background-color:#241212}
+.cbqb .q{color:#f4eaea;margin:0 0 14px;line-height:1.6}
+.cbo{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:transparent;border:0;color:#f4eaea;padding:7px 4px;cursor:pointer;font-size:inherit}
+.cbo .rd{flex:0 0 16px;height:16px;margin-top:4px;border:2px solid #8a6a6a;border-radius:50%;background:#140a0a}
+.cbo.sel .rd{border-color:#e0a526;background:radial-gradient(#e0a526 0 45%,#140a0a 50%)}
+.cbo.sel{color:#ffd978}
+.cbqf{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px;border-top:1px solid #3a1c1c;background:#1b0d0d}
+.cbsv{background:#c0262d;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
+.cbsv:disabled{opacity:.5}
+.cbgh{background:#1b0d0d;color:#f4eaea;border:1px solid #3a1c1c;border-radius:8px;padding:8px 14px;cursor:pointer}
+.cbgh:disabled{opacity:.4}
+.cbmk input{width:auto;margin:0}
+.cbmk{white-space:nowrap;width:auto;display:inline-flex;gap:6px;align-items:center;border:1px solid #3a1c1c;border-radius:8px;padding:8px 12px;color:#f4eaea;background:#1b0d0d;cursor:pointer}
+.cbhd{grid-area:hd;display:flex;align-items:center;justify-content:center;gap:14px;background:#241212;border:1px solid #3a1c1c;border-radius:10px;padding:10px}
+.cbav{width:70px;height:70px;background:#3a1c1c;border:1px solid #4a2626;border-radius:8px;position:relative;overflow:hidden}
+.cbav:before{content:"";position:absolute;left:25px;top:12px;width:20px;height:20px;border-radius:50%;background:#8a6a6a}
+.cbav:after{content:"";position:absolute;left:14px;top:36px;width:42px;height:40px;border-radius:50% 50% 0 0;background:#8a6a6a}
+.cbtm{text-align:center;color:#f4eaea}.cbtm small{display:block}.cbtm b{font-size:2.2em;color:#ff9aa0;letter-spacing:1px}
+.cbhd.lock .cbtm b{color:#ff4d4d}
+.cbuser{grid-area:user;background:#241212;border:1px solid #3a1c1c;border-radius:10px;padding:8px 10px;color:#f4eaea}
+.cbside{grid-area:side;background:#241212;border:1px solid #3a1c1c;border-radius:10px;padding:10px;color:#f4eaea}
+.cbcnt .lg{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:8px;font-size:.78rem}
+.cbcnt .lg span{display:flex;align-items:center;gap:6px}
+.cbcnt i,.cbpal button{font-style:normal;display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:6px;border:1px solid #4a2626;background:#1b0d0d;color:#f4eaea;font-size:.8rem}
+.cbcnt i.dn,.cbpal .dn{background:#1f7a46;border-color:#2e9e5b;color:#fff}
+.cbcnt i.na,.cbpal .na{background:#d9622f;border-color:#ee6a3c;color:#fff}
+.cbcnt i.mk,.cbpal .mk{background:#7b3fa0;border-color:#9a5cc0;color:#fff}
+.cbpal{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;padding:10px;background:#1b0d0d;border-radius:8px;max-height:340px;overflow:auto}
+.cbpal button{cursor:pointer;width:34px;height:32px}
+.cbpal .cu{outline:2px solid #e0a526;outline-offset:1px}
+.cbend{display:flex;flex-direction:column;gap:8px;align-items:center}
+@media(min-width:821px){.cb{width:min(1100px,96vw);position:relative;left:50%;transform:translateX(-50%)}.cbqb{min-height:420px}}
+@media(max-width:820px){.cb{grid-template-columns:1fr;grid-template-areas:"hd" "user" "q" "side"}.cbhd{position:sticky;top:0;z-index:5}.cbav{display:none}.cbtm b{font-size:1.7em}}
 </style>
 </head>
 <body>
@@ -826,16 +865,25 @@ async function stBookmark(q) {
 }
 
 function stExamView() {
-  view = 'stexam'; const E = stEx, q = E.qs[E.i]; E.pend = E.pend || {};
+  view = 'stexam'; const E = stEx, q = E.qs[E.i]; E.pend = E.pend || {}; E.vis = E.vis || {}; E.mark = E.mark || {}; E.fs = E.fs || 1;
+  E.vis[q.id] = true;
   const cur = E.pend[q.id] !== undefined ? E.pend[q.id] : E.ans[q.id];
   const done = Object.keys(E.ans).length, left = Math.ceil((E.end - Date.now()) / 1000);
-  app.innerHTML = topBar() + '<div class="tbar' + (left <= 60 ? ' lock' : '') + '" id="stbx">⏳ الوقت المتبقي: <b id="stt">' + stClock(left) + '</b></div>' +
-    '<div class="bar"><button class="back" id="bk">‹ إلغاء</button><span>' + (E.i + 1) + ' / ' + E.qs.length + '</span><span><small>اتحفظ ' + done + '</small></span></div>' +
-    '<div class="card"><small>' + esc(q.chapter || '') + '</small><p class="q" dir="auto">' + esc(q.body) + '</p>' +
-    q.choices.map((c, k) => '<button class="ch' + (cur === k ? ' sel' : '') + '" data-k="' + k + '" dir="auto"><b>' + 'ABCDE'[k] + '.</b> ' + esc(c) + '</button>').join('') + '</div>' +
-    '<div class="row"><button id="pv">السابق</button><button id="nx">🔖 حفظ' + (E.i < E.qs.length - 1 ? ' والتالي' : '') + '</button></div>' +
-    '<div class="stg">' + E.qs.map((x, n) => '<button type="button" data-n="' + n + '" class="' + (E.ans[x.id] !== undefined ? 'dn ' : '') + (n === E.i ? 'cu' : '') + '">' + (n + 1) + '</button>').join('') + '</div>' +
-    '<button class="btn" id="stf">✅ إنهاء الاختبار</button>';
+  const nMark = E.qs.filter(x => E.mark[x.id]).length, nVis = E.qs.filter(x => E.vis[x.id]).length;
+  const nNot = E.qs.filter(x => E.vis[x.id] && E.ans[x.id] === undefined).length;
+  const wm = (() => { const t = String(me && me.name || '').replace(/[<>&"']/g, ''), svg = '<svg xmlns="http://www.w3.org/2000/svg" width="170" height="70"><text x="10" y="45" font-family="Arial" font-size="15" fill="rgba(255,255,255,0.06)" transform="rotate(-12 85 35)">' + t + '</text></svg>'; return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")' })();
+  const pal = E.qs.map((x, n) => '<button type="button" data-n="' + n + '" class="' + (E.mark[x.id] ? 'mk ' : E.ans[x.id] !== undefined ? 'dn ' : E.vis[x.id] ? 'na ' : '') + (n === E.i ? 'cu' : '') + '">' + (n + 1) + '</button>').join('');
+  app.innerHTML = topBar() + '<div class="cb" dir="ltr">' +
+    '<div class="cbq"><div class="cbqh"><b>Question No. ' + (E.i + 1) + '</b><span><button type="button" class="fz" data-f="-1">A<sup>-</sup></button><button type="button" class="fz" data-f="0">A</button><button type="button" class="fz" data-f="1">A<sup>+</sup></button></span></div>' +
+    '<div class="cbqb" style="background-image:' + wm + ';font-size:' + E.fs + 'em"><p class="q" dir="auto">' + esc(q.body) + '</p>' +
+    q.choices.map((c, k) => '<button type="button" class="cbo' + (cur === k ? ' sel' : '') + '" data-k="' + k + '" dir="auto"><i class="rd"></i><span><b>' + 'ABCDE'[k] + '.</b> ' + esc(c) + '</span></button>').join('') + '</div>' +
+    '<div class="cbqf"><button type="button" class="cbsv" id="nx">' + (E.i < E.qs.length - 1 ? 'Save &amp; Next' : 'Save') + '</button><label class="cbmk"><input type="checkbox" id="mkr"' + (E.mark[q.id] ? ' checked' : '') + '> Mark for Review</label>' +
+    '<button type="button" class="cbgh" id="pv"' + (E.i ? '' : ' disabled') + '>‹ Previous</button></div></div>' +
+    '<div class="cbhd' + (left <= 60 ? ' lock' : '') + '" id="stbx"><div class="cbav"></div><div class="cbtm"><small>Time Remaining</small><b id="stt">' + stClock(left) + '</b></div></div>' +
+    '<div class="cbuser">User : <b dir="auto">' + esc(me ? me.name : '') + '</b></div>' +
+    '<div class="cbside"><div class="cbcnt"><b>Number of questions : ' + E.qs.length + '</b><div class="lg"><span><i class="dn">' + done + '</i>Answered</span><span><i class="na">' + nNot + '</i>Not Answered</span><span><i>' + (E.qs.length - nVis) + '</i>Not Visited</span><span><i class="mk">' + nMark + '</i>Marked for Review</span></div></div>' +
+    '<div class="cbpal">' + pal + '</div>' +
+    '<div class="cbend"><button type="button" class="cbsv" id="stf">End Test</button><button type="button" class="cbgh" id="bk">Exit (cancel test)</button></div></div></div>';
   bindTop();
   const jump = n => { delete E.pend[q.id]; E.i = Math.max(0, Math.min(E.qs.length - 1, n)); stExamView() };   // التنقل من غير حفظ
   on('#bk', () => { if (!confirm('هتخرج من الاختبار وهيتلغي من غير نتيجة. متأكد؟')) return; stStop(); stEx = null; stHome(E.y, E.block) });
@@ -846,10 +894,12 @@ function stExamView() {
     if (!(await stBookmark(q))) { if (nb) nb.disabled = false; return stExamView() }
     E.i = Math.min(E.qs.length - 1, E.i + 1); stExamView();
   });
-  document.querySelectorAll('.stg button').forEach(b => b.onclick = () => jump(+b.dataset.n));
-  document.querySelectorAll('.card .ch').forEach(b => b.onclick = () => { const k = +b.dataset.k; E.pend[q.id] = (cur === k) ? null : k; stExamView() });
+  on('#mkr', () => { if (E.mark[q.id]) delete E.mark[q.id]; else E.mark[q.id] = true; stExamView() });
+  document.querySelectorAll('.fz').forEach(b => b.onclick = () => { const f = +b.dataset.f; E.fs = f === 0 ? 1 : Math.max(.8, Math.min(1.6, +(E.fs + f * .15).toFixed(2))); stExamView() });
+  document.querySelectorAll('.cbpal button').forEach(b => b.onclick = () => jump(+b.dataset.n));
+  document.querySelectorAll('.cbo').forEach(b => b.onclick = () => { const k = +b.dataset.k; E.pend[q.id] = (cur === k) ? null : k; stExamView() });
   on('#stf', () => {
-    if (E.pend[q.id] !== undefined && !confirm('اخترت إجابة ولسه ماتحفظتش (دوس حفظ). لو أنهيت دلوقتي مش هتتحسب. تنهي؟')) return;
+    if (E.pend[q.id] !== undefined && !confirm('اخترت إجابة ولسه ماتحفظتش (دوس Save). لو أنهيت دلوقتي مش هتتحسب. تنهي؟')) return;
     const left2 = E.qs.length - Object.keys(E.ans).length;
     if (left2 && !confirm('لسه ' + left2 + ' سؤال ماتحفظتش إجابته. تنهي الاختبار؟')) return;
     stFinish(false);
