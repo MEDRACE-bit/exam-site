@@ -125,7 +125,7 @@ body.hid::after{content:'🔒 المحتوى محمي';position:fixed;inset:0;di
 .cbpal .cu{outline:2px solid #e0a526;outline-offset:1px}
 .cbend{display:flex;flex-direction:column;gap:8px;align-items:center}
 @media(min-width:821px){.cb{width:min(1100px,96vw);position:relative;left:50%;transform:translateX(-50%)}.cbqb{min-height:420px}}
-@media(max-width:820px){.cb{grid-template-columns:1fr;grid-template-areas:"hd" "user" "q" "side"}.cbhd{position:sticky;top:0;z-index:5}.cbav{display:none}.cbtm b{font-size:1.7em}}
+@media(max-width:820px){.cb{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"q" "hd" "user" "side"}.cbav{width:64px;height:64px;flex:0 0 64px}.cbav:before{left:22px;top:10px;width:18px;height:18px}.cbav:after{left:12px;top:32px;width:38px;height:36px}.cbtm b{font-size:2em}}
 </style>
 </head>
 <body>
