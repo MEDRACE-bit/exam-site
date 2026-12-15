@@ -883,10 +883,9 @@ function stExamView() {
     '<div class="cbuser">User : <b dir="auto">' + esc(me ? me.name : '') + '</b></div>' +
     '<div class="cbside"><div class="cbcnt"><b>Number of questions : ' + E.qs.length + '</b><div class="lg"><span><i class="dn">' + done + '</i>Answered</span><span><i class="na">' + nNot + '</i>Not Answered</span><span><i>' + (E.qs.length - nVis) + '</i>Not Visited</span><span><i class="mk">' + nMark + '</i>Marked for Review</span></div></div>' +
     '<div class="cbpal">' + pal + '</div>' +
-    '<div class="cbend"><button type="button" class="cbsv" id="stf">End Test</button><button type="button" class="cbgh" id="bk">Exit (cancel test)</button></div></div></div>';
+    '<div class="cbend"><button type="button" class="cbsv" id="stf">End Test</button></div></div></div>';
   bindTop();
   const jump = n => { delete E.pend[q.id]; E.i = Math.max(0, Math.min(E.qs.length - 1, n)); stExamView() };   // التنقل من غير حفظ
-  on('#bk', () => { if (!confirm('هتخرج من الاختبار وهيتلغي من غير نتيجة. متأكد؟')) return; stStop(); stEx = null; stHome(E.y, E.block) });
   on('#pv', () => jump(E.i - 1));
   on('#nx', async () => {
     const nb = $('#nx'); if (nb) nb.disabled = true;
