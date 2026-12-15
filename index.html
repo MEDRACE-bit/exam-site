@@ -664,7 +664,7 @@ async function stHome(y, block) {
   loading();
   const bsubs = subs.filter(x => x.year === y && x.block === block), ids = bsubs.map(x => x.id);
   const [m, a, fr, fi] = await Promise.all([
-    fetchAll(() => sb.from('questions').select('id,chapter,is_key_point,subject_id').eq('type', 'mcq').inList('subject_id', ids).order('id')),
+    fetchAll(() => sb.from('questions').select('id,chapter,is_key_point,subject_id,source_tag').eq('type', 'mcq').inList('subject_id', ids).order('id')),
     fetchAll(() => sb.from('attempts').select('question_id,chosen_index,is_correct').order('question_id')),
     fetchFolders(c => sb.from('saved_folders').select(c).inList('subject_id', ids).order('id')),
     fetchAll(() => sb.from('saved_folder_items').select('folder_id,question_id').order('folder_id').order('question_id'))
@@ -688,17 +688,19 @@ async function stHome(y, block) {
     const ch = f.chapter ? String(f.chapter).trim() : dom;   // لو القسم لسه مش مربوط بنفترض محاضرته من أسئلته
     return {id: String(f.id), name: f.name, sid: f.subject_id, qs: fq, ch, lab: ch ? lecName(ch) : (lecs.length ? lecs[0] + (lecs.length > 1 ? ' +' + (lecs.length - 1) : '') : '')};
   });
-  stCfg = {mode: 'all', checked: new Set(), fchecked: new Set(), open: new Set(), n: 20};
-  const keyQs = c => c.qs.filter(q => q.is_key_point);
+  stCfg = {mode: 'all', checked: new Set(), fchecked: new Set(), open: new Set(), srcOff: new Set(), n: 20};
+  const srcOk = (c, q) => !stCfg.srcOff.has(c.k + '##' + (q.source_tag || ''));
+  const keyQs = c => c.qs.filter(q => q.is_key_point && srcOk(c, q));
+  const srcOf = c => { const m = {}; c.qs.forEach(q => { if (stCfg.mode === 'key' && !q.is_key_point) return; const t = q.source_tag || ''; m[t] = (m[t] || 0) + 1 }); return Object.keys(m).sort((p, q) => (p === '') ? -1 : (q === '') ? 1 : p.localeCompare(q, 'ar', {numeric: true})).map(t => ({t, n: m[t]})) };
   const savedQs = c => c.qs.filter(q => sv.has(q.id));
   const vis = () => stCfg.mode === 'saved' ? list.filter(c => savedQs(c).length) : list.filter(c => c.qs.length);
-  const cnt = c => stCfg.mode === 'key' ? keyQs(c).length : stCfg.mode === 'saved' ? savedQs(c).length : c.qs.length;
+  const cnt = c => stCfg.mode === 'key' ? keyQs(c).length : stCfg.mode === 'saved' ? savedQs(c).length : c.qs.filter(q => srcOk(c, q)).length;
   const selC = () => vis().filter(c => cnt(c));
   const selF = () => stCfg.mode === 'saved' ? myF.filter(f => f.qs.length) : [];
   const allOn = () => stCfg.checked.size === selC().length && stCfg.fchecked.size === selF().length;
   stCfg.checked = new Set(selC().map(c => c.k));
   const seen = stSeenLoad(); stCfg.fresh = true;
-  const baseQs = c => stCfg.mode === 'key' ? keyQs(c) : c.qs;
+  const baseQs = c => stCfg.mode === 'key' ? keyQs(c) : c.qs.filter(q => srcOk(c, q));
   const seenIn = c => baseQs(c).filter(q => seen.has(q.id)).length;
   const pool = () => {
     if (stCfg.mode === 'saved') {
@@ -740,9 +742,14 @@ async function stHome(y, block) {
       h += '<div class="svh">اختار الأسئلة</div><div class="row" id="stmodes">' +
         [['all', 'كل الأسئلة'], ['key', '⭐ المهم'], ['saved', '🔖 المحفوظات']].map(([v, t]) => '<button type="button" class="stm' + (stCfg.mode === v ? ' on' : '') + '" data-m="' + v + '">' + t + '</button>').join('') + '</div>' +
         '<div class="svh">الأقسام <button type="button" class="link" id="sta" style="float:left;padding:0">' + (allOn() ? 'إلغاء الكل' : 'تحديد الكل') + '</button></div>';
+      const srcList = srcOf;
       const chRow = (c, n) => {
-        const k = cnt(c);
-        return '<label class="stc' + (k ? '' : ' off') + '"><input type="checkbox" class="stcb" data-n="' + n + '"' + (stCfg.checked.has(c.k) ? ' checked' : '') + (k ? '' : ' disabled') + '><span>' + esc(lecName(c.name)) + '</span><small>' + (sm ? k + ' محفوظ' : (stCfg.mode === 'key' ? k + ' مهم · ' : '') + 'حليت ' + seenIn(c) + ' / ' + k + ' · باقي ' + (k - seenIn(c))) + '</small></label>';
+        const k = cnt(c), srcs = srcList(c), opn = stCfg.open.has(c.k);
+        const row = '<label class="stc' + (k ? '' : ' off') + '"' + (srcs.length > 1 ? ' style="padding-inline-end:56px"' : '') + '><input type="checkbox" class="stcb" data-n="' + n + '"' + (stCfg.checked.has(c.k) ? ' checked' : '') + (k ? '' : ' disabled') + '><span>' + esc(lecName(c.name)) + '</span><small>' + (sm ? k + ' محفوظ' : (stCfg.mode === 'key' ? k + ' مهم · ' : '') + 'حليت ' + seenIn(c) + ' / ' + k + ' · باقي ' + (k - seenIn(c))) + '</small></label>';
+        if (srcs.length < 2) return row;
+        return '<div style="position:relative">' + row + '<span class="stax" data-n="' + n + '" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:1.5em;font-weight:900;cursor:pointer;line-height:1;border-radius:50%;background:#c0262d;color:#fff;box-shadow:0 2px 6px #0004">' + (opn ? '▴' : '▾') + '</span></div>' +
+          '<div class="stksrc" data-n="' + n + '" style="margin-inline-start:20px' + (opn ? '' : ';display:none') + '">' +
+          srcs.map((x, j) => '<label class="stc"><input type="checkbox" class="stsrc" data-n="' + n + '" data-j="' + j + '"' + (stCfg.srcOff.has(c.k + '##' + x.t) ? '' : ' checked') + '><span>' + esc(x.t || 'MCQ') + '</span><small>' + x.n + ' سؤال</small></label>').join('') + '</div>';
       };
       const fRow = f => '<label class="stc' + (f.qs.length ? '' : ' off') + '"><input type="checkbox" class="stfb" data-f="' + f.id + '"' + (stCfg.fchecked.has(f.id) ? ' checked' : '') + (f.qs.length ? '' : ' disabled') + '><span>📁 ' + esc(f.lab || f.name) + (f.lab ? '<span style="display:block;font-size:.8em;opacity:.7">' + esc(f.name) + '</span>' : '') + '</span><small>' + f.qs.length + ' سؤال</small></label>';
       if (sm) {
@@ -810,6 +817,15 @@ async function stHome(y, block) {
       const c = list[+b.dataset.n], kid = document.querySelector('.stkids[data-n="' + b.dataset.n + '"]'); if (!kid) return;
       const o = kid.style.display === 'none'; kid.style.display = o ? '' : 'none'; b.textContent = o ? '▲' : '▼';
       o ? stCfg.open.add(c.k) : stCfg.open.delete(c.k);
+    });
+    document.querySelectorAll('.stax').forEach(b => b.onclick = e => {
+      e.preventDefault(); const c = list[+b.dataset.n], kid = document.querySelector('.stksrc[data-n="' + b.dataset.n + '"]'); if (!kid) return;
+      const o = kid.style.display === 'none'; kid.style.display = o ? '' : 'none'; b.textContent = o ? '▴' : '▾';
+      o ? stCfg.open.add(c.k) : stCfg.open.delete(c.k);
+    });
+    document.querySelectorAll('.stsrc').forEach(b => b.onchange = () => {
+      const c = list[+b.dataset.n], t = srcOf(c)[+b.dataset.j].t, key = c.k + '##' + t;
+      b.checked ? stCfg.srcOff.delete(key) : stCfg.srcOff.add(key); keep();
     });
     document.querySelectorAll('.stfb').forEach(b => b.onchange = () => { b.checked ? stCfg.fchecked.add(b.dataset.f) : stCfg.fchecked.delete(b.dataset.f); keep() });
     on('#sta', () => { if (allOn()) { stCfg.checked = new Set(); stCfg.fchecked = new Set() } else { stCfg.checked = new Set(selC().map(c => c.k)); stCfg.fchecked = new Set(selF().map(f => f.id)) } render() });
