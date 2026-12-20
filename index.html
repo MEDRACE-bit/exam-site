@@ -1267,10 +1267,11 @@ function typeKeyView(sc, k) {
   view = 'keytypes';
   const keyA = sc.a.filter(q => q.is_key_point);
   if (sc.a.some(q => INNER_TAGS.includes(q.source_tag))) {
-    const o3 = [{t: 'كل الأسئلة', f: Object.assign({}, sc.f), a: sc.a},
+    const allF = Object.assign({}, sc.f); if (allF.nosrc) { delete allF.nosrc; allF.notin = TAIL_TAGS }
+    const o3 = [{t: 'كل الأسئلة', f: allF, a: sc.a},
       {t: 'MCQ', f: Object.assign({}, sc.f, {nosrc: 1, nokey: 1}), a: sc.a.filter(q => !q.is_key_point && !q.source_tag)},
       {t: '⭐ المهم (ركّز عليه الدكتور)', f: Object.assign({}, sc.f, {key: 1, nosrc: 1}), a: keyA.filter(q => !q.source_tag)}];
-    INNER_TAGS.forEach(tg => o3.push({t: tg, f: Object.assign({}, sc.f, {src: tg}), a: sc.a.filter(q => q.source_tag === tg)}));
+    INNER_TAGS.forEach(tg => o3.push({t: tg, f: Object.assign({}, sc.f, {src: tg, nosrc: 0}), a: sc.a.filter(q => q.source_tag === tg)}));
     return ktyRender(sc, k, o3.filter(x => x.a.length));
   }
   const focA = keyA.filter(q => q.source_tag === FOCUS_TAG);
@@ -1426,6 +1427,7 @@ async function startQuiz(f) {
     if (curLec !== LEC_ALL) q = curLec ? q.eq('chapter', curLec) : q.is('chapter', 'null');
     if (f.key) q = q.eq('is_key_point', 'true');
     if (f.src) q = q.eq('source_tag', f.src);
+    if (f.notin) q = q.or('source_tag.is.null,source_tag.not.in.(' + f.notin.map(x => '"' + x + '"').join(',') + ')');
     if (f.nosrc) q = q.is('source_tag', 'null');
     if (f.nokey) q = q.eq('is_key_point', 'false');
     if (f.type) q = q.eq('type', f.type);
