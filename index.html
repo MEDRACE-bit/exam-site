@@ -540,7 +540,8 @@ const lecCmp = (a, b) => { const x = lecRank(a), y = lecRank(b); return (x >= 0 
 const PREDICTED_KEY = new Set(['1 - Respiratory System', '2 - Development of the Urinary System', '1 - Lipids', '2 - Protein Chemistry', '3 - Carbohydrates', '4 - Biological Oxidation', '1 - Bacteria causing upper respiratory tract infections', '1 - Functional organization of the Kidney and renal blood flow', '2 - Urine Formation 1: Glomerular Filtration', '3 - Urine Formation 2: Glomerular Filtration', '7 - Glycolysis and Pyruvate Oxidation', '5 - Stretch reflexes I & II', '1 - Thinking', '8 - Krebs cycle', '1 - Basic pathology of CNS & Pathology of cerebrovascular diseases']);
 const chOf = m => (m.chapter && m.chapter.trim()) || '';
 const WRITTEN_ONLY = /^\s*(10\s*-\s*Sleep|11\s*-\s*Basal Ganglia)/i;
-const lecName = k => k === LEC_ALL ? 'كل المحاضرات' : ((k || 'عام') + (k && WRITTEN_ONLY.test(k) && curSub && /physio/i.test(curSub.name || '') && curSub.year === 3 ? ' (WRITTEN only)' : ''));
+const DINA_LEC = /^\s*(1\s*-\s*Physiology of the Synapse|5\s*-\s*Stretch|11\s*-\s*Basal Ganglia)/i;
+const lecName = k => { if (k === LEC_ALL) return 'كل المحاضرات'; let n = k || 'عام'; if (k && curSub && curSub.year === 3 && /physio/i.test(curSub.name || '')) { if (DINA_LEC.test(k)) n += ' (DR dina)'; if (WRITTEN_ONLY.test(k)) n += ' (WRITTEN only)' } return n };
 const solvedIn = a => a.filter(m => answered[m.id]).length;
 const bar = (n, t) => '<div class="pb"><i style="width:' + (t ? Math.round(100 * n / t) : 0) + '%"></i></div>';
 const BATCH = {1: 38, 2: 37, 3: 36};
