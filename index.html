@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pb i{display:block;height:100%;background:#c0262d;border-radius:4px}
 .crumb{color:#a88;font-size:13px;margin:8px 0}
 .lrow{display:flex;gap:8px;align-items:stretch;position:relative}.lrow .sub.hb{padding-left:128px}.lbd{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;align-items:stretch;pointer-events:none}.lbd i{font-style:normal;font-weight:800;font-size:.82em;line-height:1;text-align:center;white-space:nowrap;padding:7px 14px;border-radius:999px;background:#cfe4ff;border:1.5px solid #7fb2ee;color:#123c73}.lrow .sub{flex:1;width:auto}
-.sub.mine{border-color:#c0262d}
+.sub.mine{border-color:#c0262d}.sub.dnb{background:#cfe4ff;border-color:#7fb2ee;color:#123c73}.sub.dnb small{color:#2b5a96}.sub.dnb .pb{background:#a9c9f2}.sub.dnb .pb i{background:#1f5fbf}
 .pz-top{display:flex;justify-content:space-between;font-size:14px;color:#a88;margin:6px 0}
 #pz-wrap{position:relative;border-radius:10px;overflow:hidden;background:#fff;margin-top:8px;min-height:120px}
 #pz-im{width:100%;display:block;pointer-events:none;-webkit-user-drag:none}
@@ -1238,7 +1238,7 @@ function sectionsView(k) {
   }
   app.innerHTML = topBar() + BK('‹ المحاضرات') + crumb() + '<h2>' + esc(lecName(k)) + '</h2>' +
     secs.map((s, n) => {
-      const bt = '<button class="sub sec" data-n="' + n + '"><b>' + esc(s.t) + '</b><br>' + (s.plain
+      const bt = '<button class="sub sec' + (s.f && s.f.src === 'DR DINA' && !s.f.type ? ' dnb' : '') + '" data-n="' + n + '"><b>' + esc(s.t) + '</b><br>' + (s.plain
         ? '<small>' + s.a.length + ' سؤال للمراجعة</small>'
         : '<small>' + solvedIn(s.a) + ' / ' + s.a.length + (s.saved ? ' سؤال محفوظ' : ' سؤال') + '</small>' + bar(solvedIn(s.a), s.a.length)) + '</button>';
       if (!s.topics) return bt;
@@ -1262,7 +1262,7 @@ function tagTypesView(sc, k) {
   view = 'keytypes';
   const ts = [['mcq', 'MCQ'], ['written', 'Written']].map(([t, n]) => ({t, n, a: sc.a.filter(q => q.type === t)})).filter(x => x.a.length);
   app.innerHTML = topBar() + BK('‹ رجوع') + crumb() + '<h2>' + esc(sc.t) + '</h2>' +
-    ts.map((x, n) => '<button class="sub kty" data-n="' + n + '"><b>' + x.n + '</b><br><small>' + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('');
+    ts.map((x, n) => '<button class="sub kty' + (x.t === 'mcq' && /^\s*11\s*-\s*Basal Ganglia/i.test(k || '') ? '' : ' dnb') + '" data-n="' + n + '"><b>' + x.n + '</b><br><small>' + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('');
   bindTop(); on('#bk', () => sectionsView(k));
   document.querySelectorAll('.kty').forEach(b => b.onclick = () => startQuiz({src: sc.f.src, type: ts[+b.dataset.n].t}));
 }
