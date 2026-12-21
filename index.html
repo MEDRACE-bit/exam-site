@@ -52,7 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pb{height:4px;background:#3a1c1c;border-radius:4px;margin-top:8px}
 .pb i{display:block;height:100%;background:#c0262d;border-radius:4px}
 .crumb{color:#a88;font-size:13px;margin:8px 0}
-.lrow{display:flex;gap:8px;align-items:stretch}.lrow .sub{flex:1;width:auto}
+.lrow{display:flex;gap:8px;align-items:stretch;position:relative}.lrow .sub.hb{padding-left:128px}.lbd{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;align-items:stretch;pointer-events:none}.lbd i{font-style:normal;font-weight:800;font-size:.82em;line-height:1;text-align:center;white-space:nowrap;padding:7px 14px;border-radius:999px;background:#cfe4ff;border:1.5px solid #7fb2ee;color:#123c73}.lrow .sub{flex:1;width:auto}
 .sub.mine{border-color:#c0262d}
 .pz-top{display:flex;justify-content:space-between;font-size:14px;color:#a88;margin:6px 0}
 #pz-wrap{position:relative;border-radius:10px;overflow:hidden;background:#fff;margin-top:8px;min-height:120px}
@@ -541,7 +541,8 @@ const PREDICTED_KEY = new Set(['1 - Respiratory System', '2 - Development of the
 const chOf = m => (m.chapter && m.chapter.trim()) || '';
 const WRITTEN_ONLY = /^\s*(10\s*-\s*Sleep|11\s*-\s*Basal Ganglia)/i;
 const DINA_LEC = /^\s*(1\s*-\s*Physiology of the Synapse|5\s*-\s*Stretch|11\s*-\s*Basal Ganglia)/i;
-const lecName = k => { if (k === LEC_ALL) return 'كل المحاضرات'; let n = k || 'عام'; if (k && curSub && curSub.year === 3 && /physio/i.test(curSub.name || '')) { if (DINA_LEC.test(k)) n += ' (DR dina)'; if (WRITTEN_ONLY.test(k)) n += ' (WRITTEN only)' } return n };
+const lecName = k => k === LEC_ALL ? 'كل المحاضرات' : (k || 'عام');
+const lecBadges = k => { if (!k || !curSub || curSub.year !== 3 || !/physio/i.test(curSub.name || '')) return ''; const b = []; if (DINA_LEC.test(k)) b.push('DR dina'); if (WRITTEN_ONLY.test(k)) b.push('Written only'); return b.length ? '<span class="lbd">' + b.map(x => '<i>' + x + '</i>').join('') + '</span>' : '' };
 const solvedIn = a => a.filter(m => answered[m.id]).length;
 const bar = (n, t) => '<div class="pb"><i style="width:' + (t ? Math.round(100 * n / t) : 0) + '%"></i></div>';
 const BATCH = {1: 38, 2: 37, 3: 36};
@@ -1140,7 +1141,7 @@ async function lecturesView(sub) {
   const groups = {};
   meta.forEach(q => { if (isPrac(chOf(q)) === pracMode) (groups[chOf(q)] = groups[chOf(q)] || []).push(q) });
   const card = (k, t, arr) => {
-    return '<div class="lrow"><button class="sub lec" data-k="' + esc(k) + '"><b>' + esc(t) + '</b><br><small>' + solvedIn(arr) + ' / ' + arr.length + ' سؤال</small>' + bar(solvedIn(arr), arr.length) + '</button></div>';
+    return '<div class="lrow"><button class="sub lec' + (lecBadges(k) ? ' hb' : '') + '" data-k="' + esc(k) + '"><b>' + esc(t) + '</b><br><small>' + solvedIn(arr) + ' / ' + arr.length + ' سؤال</small>' + bar(solvedIn(arr), arr.length) + '</button>' + lecBadges(k) + '</div>';
   };
   let html = topBar() + BK(subs.filter(x => x.year === curYear && x.block === curBlock).length === 1 ? '‹ البلوكات' : '‹ المواد') + crumb() + '<h2>' + icon(sub.name) + (pracMode ? 'PRACTICAL - ' : '') + esc(sub.name) + '</h2>';
   if (!Object.keys(groups).length) html += '<p>لسه مفيش أسئلة في ' + (pracMode ? 'العملي ده' : 'المادة دي') + '</p>';
