@@ -1184,6 +1184,7 @@ const AUTHOR_TAGS = [];   // اتنقلوا لـ INNER_TAGS: بقوا جوّه �
 const FOCUS_TAG = 'DR FOCUS';
 // تصنيفات بتظهر جوّه خانة MCQ نفسها (عادي / المهم / أسئلة الدكتور / EXTRA / أسئلة سنين سابقة)
 const INNER_TAGS = ['أسئلة الدكتور', 'EXTRA', 'أسئلة سنين سابقة', 'أسئلة على كل نقاط المحاضرة', 'أسئلة تجميعة دكتورة احلام', 'MID 36', 'MID 35', 'MID 34', 'FINAL 35', 'FINAL 34', 'أسئلة الباور', '1st formative 34', '2nd formative 34', '2nd trial 34', 'FORMATIVE', 'أسئلة الدكتور آخر المحاضرة', 'FINAL 33', 'MID 33', 'أسئلة الـ Regulation', 'FORMATIVE 36', 'بنك اسئلة دكتور شيماء'];
+let DYN_INNER = INNER_TAGS;
 // خانة لوحدها بتظهر تحت كل الأسئلة (بعد MCQ / Written)
 const TAIL_TAGS = ['أسئلة اثناء الشرح', 'أسئلة زيادة (وسط المحاضرة)'];
 // خانات بتاجات بتتفتح بسهم من خانة MCQ/Written بدل ما تظهر لوحدها (الأسئلة بتفضل جوه خانة MCQ كمان)
@@ -1192,11 +1193,12 @@ const ARROW_TAGS = [];
 function sectionsView(k) {
   if (k === undefined) k = curLec;
   view = 'sections'; curLec = k;
+  DYN_INNER = (curSub && curSub.year === 3 && /physio/i.test(curSub.name || '') && DINA_LEC.test(k || '')) ? INNER_TAGS : INNER_TAGS.concat(['DR DINA']);
   const arr = k === LEC_ALL ? meta : meta.filter(q => chOf(q) === k);
   const secs = [];
   const mySavedAll = arr.filter(q => saved.has(q.id)), mySaved = mySavedAll.filter(q => !inFolder(q.id));
   if (mySavedAll.length) secs.push({t: '🔖 المحفوظات', saved: 1, a: mySaved});
-  Array.from(new Set(arr.map(q => q.source_tag).filter(t => t && t !== FOCUS_TAG && !INNER_TAGS.includes(t) && !AUTHOR_TAGS.includes(t) && !TAIL_TAGS.includes(t)))).forEach(s => secs.push({t: s, f: {src: s}, a: arr.filter(q => q.source_tag === s)}));
+  Array.from(new Set(arr.map(q => q.source_tag).filter(t => t && t !== FOCUS_TAG && !DYN_INNER.includes(t) && !AUTHOR_TAGS.includes(t) && !TAIL_TAGS.includes(t)))).forEach(s => secs.push({t: s, f: {src: s}, a: arr.filter(q => q.source_tag === s)}));
   ['mcq', 'written'].forEach(t => {
     const a2 = arr.filter(q => q.type === t), nm = t === 'mcq' ? 'MCQ' : 'Written';
     const aus = Array.from(new Set(a2.map(q => q.source_tag).filter(x => AUTHOR_TAGS.includes(x))));
@@ -1253,7 +1255,7 @@ function sectionsView(k) {
   document.querySelectorAll('.sec').forEach(b => b.onclick = () => {
     const sc = secs[+b.dataset.n];
     if (sc.saved) return savedTypes(k);
-    if (sc.f.type && sc.a.some(q => q.is_key_point || INNER_TAGS.includes(q.source_tag))) return typeKeyView(sc, k);
+    if (sc.f.type && sc.a.some(q => q.is_key_point || DYN_INNER.includes(q.source_tag))) return typeKeyView(sc, k);
     if (sc.f.src === 'DR DINA' && !sc.f.type && sc.a.some(q => q.type === 'mcq') && sc.a.some(q => q.type === 'written')) return tagTypesView(sc, k);
     startQuiz(sc.f);
   });
@@ -1282,12 +1284,12 @@ function ktyRender(sc, k, o) {
 function typeKeyView(sc, k) {
   view = 'keytypes';
   const keyA = sc.a.filter(q => q.is_key_point);
-  if (sc.a.some(q => INNER_TAGS.includes(q.source_tag))) {
+  if (sc.a.some(q => DYN_INNER.includes(q.source_tag))) {
     const allF = Object.assign({}, sc.f); if (allF.nosrc) { delete allF.nosrc; allF.notin = TAIL_TAGS }
     const o3 = [{t: 'كل الأسئلة', f: allF, a: sc.a},
       {t: 'MCQ', f: Object.assign({}, sc.f, {nosrc: 1, nokey: 1}), a: sc.a.filter(q => !q.is_key_point && !q.source_tag)},
       {t: '⭐ المهم (ركّز عليه الدكتور)', f: Object.assign({}, sc.f, {key: 1, nosrc: 1}), a: keyA.filter(q => !q.source_tag)}];
-    INNER_TAGS.forEach(tg => o3.push({t: tg, f: Object.assign({}, sc.f, {src: tg, nosrc: 0}), a: sc.a.filter(q => q.source_tag === tg)}));
+    DYN_INNER.forEach(tg => o3.push({t: tg, f: Object.assign({}, sc.f, {src: tg, nosrc: 0}), a: sc.a.filter(q => q.source_tag === tg)}));
     return ktyRender(sc, k, o3.filter(x => x.a.length));
   }
   const focA = keyA.filter(q => q.source_tag === FOCUS_TAG);
