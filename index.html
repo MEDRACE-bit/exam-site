@@ -1172,7 +1172,7 @@ async function lecturesView(sub) {
       else h += '<div class="lrow">' + (bd ? bt.replace('class="sub ', 'class="sub hb ') : bt) + bd + '</div>' });
     app.innerHTML = h; bindTop(); on('#bk', backFromLec);
     document.querySelectorAll('.lkb').forEach(b => b.onclick = () => lockedPrompt(pracMode ? 0 : sub.year, sub.block, () => lecturesView(sub)));
-    document.querySelectorAll('.freel').forEach(b => b.onclick = async () => { if (await loadLecMeta(sub)) { await addLockedStubs(sub, b.dataset.k); sectionsView(b.dataset.k) } });
+    document.querySelectorAll('.freel').forEach(b => b.onclick = async () => { if (await loadLecMeta(sub)) { meta = meta.filter(q => !q.locked); sectionsView(b.dataset.k) } });
     return;
   }
   if (!(await loadLecMeta(sub))) return backFromLec();
