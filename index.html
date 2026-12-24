@@ -52,7 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pb{height:4px;background:#3a1c1c;border-radius:4px;margin-top:8px}
 .pb i{display:block;height:100%;background:#c0262d;border-radius:4px}
 .crumb{color:#a88;font-size:13px;margin:8px 0}
-.lrow{display:flex;gap:8px;align-items:stretch;position:relative}.lrow .sub.hb{padding-left:150px}.lbd{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;align-items:stretch;pointer-events:none}.lbd i.fr{background:#d4f5dc;border-color:#6fcf8a;color:#14532d}.lbd i{font-style:normal;font-weight:800;font-size:.82em;line-height:1;text-align:center;white-space:nowrap;padding:7px 14px;border-radius:999px;background:#cfe4ff;border:1.5px solid #7fb2ee;color:#123c73}.lrow .sub{flex:1;width:auto}
+.lrow{display:flex;gap:8px;align-items:stretch;position:relative}.lrow .sub.hb{padding-left:150px}.sidecol{flex:0 0 112px;display:flex;flex-direction:column;gap:6px;justify-content:center}.sidecol .fside{width:100%;margin:0;padding:9px 4px;text-align:center;background:#d4f5dc;border-color:#6fcf8a;color:#14532d;font-size:.8em}.sidecol .fside small{color:#1f6b3a}.lbd2{display:flex;flex-direction:column;gap:5px}.lbd2 i{font-style:normal;font-weight:800;font-size:.72em;line-height:1;text-align:center;white-space:nowrap;padding:6px 8px;border-radius:999px;background:#cfe4ff;border:1.5px solid #7fb2ee;color:#123c73}.lbd{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;align-items:stretch;pointer-events:none}.lbd i.fr{background:#d4f5dc;border-color:#6fcf8a;color:#14532d}.lbd i{font-style:normal;font-weight:800;font-size:.82em;line-height:1;text-align:center;white-space:nowrap;padding:7px 14px;border-radius:999px;background:#cfe4ff;border:1.5px solid #7fb2ee;color:#123c73}.lrow .sub{flex:1;width:auto}
 .sub.mine{border-color:#c0262d}.sub.dnb{background:#cfe4ff;border-color:#7fb2ee;color:#123c73}.sub.dnb small{color:#2b5a96}.sub.dnb .pb{background:#a9c9f2}.sub.dnb .pb i{background:#1f5fbf}
 .pz-top{display:flex;justify-content:space-between;font-size:14px;color:#a88;margin:6px 0}
 #pz-wrap{position:relative;border-radius:10px;overflow:hidden;background:#fff;margin-top:8px;min-height:120px}
@@ -647,13 +647,11 @@ function blocksView(y) {
     const stb = '<button class="sub stb" data-n="' + n + '"><b>اختبر نفسك</b><br><small>📝 اختبار</small></button>';
     const pb = pk === 'soon' ? '<button class="sub prac soon" disabled><b>PRACTICAL</b><br><small>قريباً</small></button>' : pk ? '<button class="sub prac" data-pk="' + pk + '"><b>PRACTICAL</b><br><small>' + (pk === 'bio' ? 'عملي البايوكيمستري' : PZ[pk].name) + '</small></button>' : '<span class="lsp"></span>';
     const isEth = /^ethic/i.test(String(b).trim()), noPrac = isEth || /^psycholog/i.test(String(b).trim());
-    const frx = (y === 3 && /cns/i.test(String(b)) && !own && !me.is_admin) ? '<button class="sub frx" data-n="' + n + '"><b>MID/FINAL 35</b><br><small>🎁 مجاني</small></button>' : '';
-    html += '<div class="lrow lr3' + (isEth ? ' lr2 lr40' : noPrac ? ' lr2' : '') + '">' + bt + stb + frx + (noPrac ? '' : pb) + '</div>' + buy;
+    html += '<div class="lrow lr3' + (isEth ? ' lr2 lr40' : noPrac ? ' lr2' : '') + '">' + bt + stb + (noPrac ? '' : pb) + '</div>' + buy;
   });
   app.innerHTML = html; bindTop(); on('#bk', () => homeView());
   document.querySelectorAll('.prac').forEach(pb => pb.onclick = () => { if (pb.dataset.pk === 'bio') { const sb1 = subs.find(x => x.year === 1 && x.block === 'Biochemistry'); if (!sb1) return alert('لسه مفيش عملي'); curBlock = 'Biochemistry'; pracMode = true; lecturesView(sb1) } else practicalView(pb.dataset.pk) });
   document.querySelectorAll('.stb').forEach(b => b.onclick = () => stHome(y, blocks[+b.dataset.n]));
-  document.querySelectorAll('.frx').forEach(b => b.onclick = () => freeExamView(y, blocks[+b.dataset.n]));
     document.querySelectorAll('.blk').forEach(btn => btn.onclick = () => {
     const b = blocks[+btn.dataset.n], only = list.filter(x => x.block === b);
     const open = () => { if (only.length === 1) { curBlock = b; lecturesView(only[0]) } else subjectsView(y, b) };
@@ -1169,7 +1167,9 @@ async function lecturesView(sub) {
     let h = topBar() + BK(subs.filter(x => x.year === curYear && x.block === curBlock).length === 1 ? '‹ البلوكات' : '‹ المواد') + crumb() + '<h2>' + icon(sub.name) + esc(sub.name) + '</h2>';
     if (le) h += '<p>حصلت مشكلة، حاول تاني</p>';
     else if (!(ls || []).filter(x => isPrac(x.chapter) === pracMode).length) h += '<p>لسه مفيش أسئلة في المادة دي</p>';
-    else (ls || []).filter(x => isPrac(x.chapter) === pracMode).slice().sort((a, b) => lecCmp(a.chapter, b.chapter)).forEach(x => { let bt = (!pracMode && !isFreeLec(sub, x.chapter) && false) ? '<button class="sub lec freel" data-k="' + esc(x.chapter.trim()) + '"><b>🎁 ' + esc(lecName(x.chapter)) + '</b><br><small>🎁 ' + x.fr + ' سؤال مجاني · باقي المحاضرة 🔒</small></button>' : (!pracMode && isFreeLec(sub, x.chapter)) ? '<button class="sub lec freel" data-k="' + esc(x.chapter.trim()) + '"><b>🎁 ' + esc(lecName(x.chapter)) + '</b><br><small>' + (sub.year === 1 ? 'هدية' : 'مجانية') + ' · ' + x.n + ' سؤال</small></button>' : '<button class="sub locked lkb"><b>🔒 ' + esc(lecName(x.chapter)) + '</b><br><small>' + x.n + ' سؤال</small></button>'; const bd = lecBadges(x.chapter, !pracMode && !isFreeLec(sub, x.chapter) && false); h += '<div class="lrow">' + (bd ? bt.replace('class="sub ', 'class="sub hb ') : bt) + bd + '</div>' });
+    else (ls || []).filter(x => isPrac(x.chapter) === pracMode).slice().sort((a, b) => lecCmp(a.chapter, b.chapter)).forEach(x => { let bt = (!pracMode && isFreeLec(sub, x.chapter)) ? '<button class="sub lec freel" data-k="' + esc(x.chapter.trim()) + '"><b>🎁 ' + esc(lecName(x.chapter)) + '</b><br><small>' + (sub.year === 1 ? 'هدية' : 'مجانية') + ' · ' + x.n + ' سؤال</small></button>' : '<button class="sub locked lkb"><b>🔒 ' + esc(lecName(x.chapter)) + '</b><br><small>' + x.n + ' سؤال</small></button>'; const bd = lecBadges(x.chapter), hasFree = !pracMode && !isFreeLec(sub, x.chapter) && x.fr > 0;
+      if (hasFree) h += '<div class="lrow">' + bt + '<div class="sidecol"><button class="sub fside freel" data-k="' + esc(x.chapter.trim()) + '"><b>MID/FINAL 35</b><br><small>🎁 ' + x.fr + ' مجاني</small></button>' + bd.replace('class="lbd"', 'class="lbd2"') + '</div></div>';
+      else h += '<div class="lrow">' + (bd ? bt.replace('class="sub ', 'class="sub hb ') : bt) + bd + '</div>' });
     app.innerHTML = h; bindTop(); on('#bk', backFromLec);
     document.querySelectorAll('.lkb').forEach(b => b.onclick = () => lockedPrompt(pracMode ? 0 : sub.year, sub.block, () => lecturesView(sub)));
     document.querySelectorAll('.freel').forEach(b => b.onclick = async () => { if (await loadLecMeta(sub)) { await addLockedStubs(sub, b.dataset.k); sectionsView(b.dataset.k) } });
