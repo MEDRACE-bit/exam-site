@@ -544,6 +544,15 @@ const DINA_LEC = /^\s*(1\s*-\s*Physiology of the Synapse|5\s*-\s*Stretch|11\s*-\
 const lecName = k => k === LEC_ALL ? 'كل المحاضرات' : (k || 'عام');
 const lecBadges = k => { if (!k || !curSub || curSub.year !== 3 || !/physio/i.test(curSub.name || '')) return ''; const b = []; if (DINA_LEC.test(k)) b.push('DR dina'); if (WRITTEN_ONLY.test(k)) b.push('Written only'); return b.length ? '<span class="lbd">' + b.map(x => '<i>' + x + '</i>').join('') + '</span>' : '' };
 const solvedIn = a => a.filter(m => answered[m.id]).length;
+const lockTag = a => (a.length && a.every(m => m.locked)) ? '🔒 ' : '';
+const lockN = a => a.filter(m => m.locked).length;
+const lockNote = a => { const n = lockN(a); return n && n < a.length ? ' · 🔒 ' + n + ' مقفول' : '' };
+async function addLockedStubs(sub, k) {
+  if (meta.some(q => q.locked && (q.chapter || '').trim() === k)) return;
+  const {data, error} = await sb.rpc('list_locked_stubs', {sid: sub.id, ch: k});
+  if (error || !data) return;
+  data.forEach(x => meta.push({id: x.id, type: x.type, chapter: x.chapter, source_tag: x.source_tag, is_key_point: x.is_key_point, locked: true}));
+}
 const bar = (n, t) => '<div class="pb"><i style="width:' + (t ? Math.round(100 * n / t) : 0) + '%"></i></div>';
 const BATCH = {1: 38, 2: 37, 3: 36};
 const yName = y => 'الفرقة ' + y + (BATCH[y] ? ' (دفعة ' + BATCH[y] + ')' : '');
@@ -1134,14 +1143,14 @@ async function lecturesView(sub) {
     else (ls || []).filter(x => isPrac(x.chapter) === pracMode).slice().sort((a, b) => lecCmp(a.chapter, b.chapter)).forEach(x => { h += (!pracMode && !isFreeLec(sub, x.chapter) && x.fr > 0) ? '<button class="sub lec freel" data-k="' + esc(x.chapter.trim()) + '"><b>🎁 ' + esc(lecName(x.chapter)) + '</b><br><small>🎁 ' + x.fr + ' سؤال مجاني (MID 35 / FINAL 35) · باقي المحاضرة 🔒</small></button>' : (!pracMode && isFreeLec(sub, x.chapter)) ? '<button class="sub lec freel" data-k="' + esc(x.chapter.trim()) + '"><b>🎁 ' + esc(lecName(x.chapter)) + '</b><br><small>' + (sub.year === 1 ? 'هدية' : 'مجانية') + ' · ' + x.n + ' سؤال</small></button>' : '<button class="sub locked lkb"><b>🔒 ' + esc(lecName(x.chapter)) + '</b><br><small>' + x.n + ' سؤال</small></button>' });
     app.innerHTML = h; bindTop(); on('#bk', backFromLec);
     document.querySelectorAll('.lkb').forEach(b => b.onclick = () => lockedPrompt(pracMode ? 0 : sub.year, sub.block, () => lecturesView(sub)));
-    document.querySelectorAll('.freel').forEach(b => b.onclick = async () => { if (await loadLecMeta(sub)) sectionsView(b.dataset.k) });
+    document.querySelectorAll('.freel').forEach(b => b.onclick = async () => { if (await loadLecMeta(sub)) { await addLockedStubs(sub, b.dataset.k); sectionsView(b.dataset.k) } });
     return;
   }
   if (!(await loadLecMeta(sub))) return backFromLec();
   const groups = {};
   meta.forEach(q => { if (isPrac(chOf(q)) === pracMode) (groups[chOf(q)] = groups[chOf(q)] || []).push(q) });
   const card = (k, t, arr) => {
-    return '<div class="lrow"><button class="sub lec' + (lecBadges(k) ? ' hb' : '') + '" data-k="' + esc(k) + '"><b>' + esc(t) + '</b><br><small>' + solvedIn(arr) + ' / ' + arr.length + ' سؤال</small>' + bar(solvedIn(arr), arr.length) + '</button>' + lecBadges(k) + '</div>';
+    return '<div class="lrow"><button class="sub lec' + (lecBadges(k) ? ' hb' : '') + '" data-k="' + esc(k) + '"><b>' + esc(t) + '</b><br><small>' + lockTag(arr) + solvedIn(arr) + ' / ' + arr.length + ' سؤال' + lockNote(arr) + '</small>' + bar(solvedIn(arr), arr.length) + '</button>' + lecBadges(k) + '</div>';
   };
   let html = topBar() + BK(subs.filter(x => x.year === curYear && x.block === curBlock).length === 1 ? '‹ البلوكات' : '‹ المواد') + crumb() + '<h2>' + icon(sub.name) + (pracMode ? 'PRACTICAL - ' : '') + esc(sub.name) + '</h2>';
   if (!Object.keys(groups).length) html += '<p>لسه مفيش أسئلة في ' + (pracMode ? 'العملي ده' : 'المادة دي') + '</p>';
@@ -1162,7 +1171,7 @@ async function lecturesView(sub) {
       ks = ks.filter(k => gks.indexOf(k) < 0);
       const first = ks.filter(k => lecCmp(k, gks[0]) < 0);
       first.forEach(k => { html += card(k, lecName(k), groups[k]) });
-      html += '<div class="lrow"><button class="sub lec lgrp"><b>' + esc(groupName(gks)) + '</b><br><small>' + solvedIn(all) + ' / ' + all.length + ' سؤال</small>' + bar(solvedIn(all), all.length) + '</button></div>';
+      html += '<div class="lrow"><button class="sub lec lgrp"><b>' + esc(groupName(gks)) + '</b><br><small>' + lockTag(all) + solvedIn(all) + ' / ' + all.length + ' سؤال' + lockNote(all) + '</small>' + bar(solvedIn(all), all.length) + '</button></div>';
       ks = ks.filter(k => first.indexOf(k) < 0);
     }
     if (/امتحانات السنين/.test(sub.name)) {
@@ -1244,10 +1253,10 @@ function sectionsView(k) {
     secs.map((s, n) => {
       const bt = '<button class="sub sec' + (s.f && s.f.src === 'DR DINA' && !s.f.type && DINA_LEC.test(k || '') ? ' dnb' : '') + '" data-n="' + n + '"><b>' + esc(s.t) + '</b><br>' + (s.plain
         ? '<small>' + s.a.length + ' سؤال للمراجعة</small>'
-        : '<small>' + solvedIn(s.a) + ' / ' + s.a.length + (s.saved ? ' سؤال محفوظ' : ' سؤال') + '</small>' + bar(solvedIn(s.a), s.a.length)) + '</button>';
+        : '<small>' + lockTag(s.a) + solvedIn(s.a) + ' / ' + s.a.length + (s.saved ? ' سؤال محفوظ' : ' سؤال' + lockNote(s.a)) + '</small>' + bar(solvedIn(s.a), s.a.length)) + '</button>';
       if (!s.topics) return bt;
       return '<div style="position:relative">' + bt + '<span class="warw" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:1.9em;font-weight:900;cursor:pointer;line-height:1;border-radius:50%;background:#c0262d;color:#fff;box-shadow:0 2px 6px #0004">▾</span></div>' +
-        '<div class="wsub" style="display:none">' + s.topics.map((x, j) => '<button class="sub wtp" data-n="' + n + '" data-j="' + j + '"><b>' + esc(x.t) + '</b><br><small>' + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('') + '</div>';
+        '<div class="wsub" style="display:none">' + s.topics.map((x, j) => '<button class="sub wtp" data-n="' + n + '" data-j="' + j + '"><b>' + esc(x.t) + '</b><br><small>' + lockTag(x.a) + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال' + lockNote(x.a) + '</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('') + '</div>';
     }).join('');
   bindTop(); on('#bk', () => lecturesView(curSub));
   document.querySelectorAll('.warw').forEach(w => w.onclick = e => { e.stopPropagation(); const d = w.parentNode.nextElementSibling, op = d.style.display === 'none'; d.style.display = op ? 'block' : 'none'; w.textContent = op ? '▴' : '▾' });
@@ -1266,14 +1275,14 @@ function tagTypesView(sc, k) {
   view = 'keytypes';
   const ts = [['mcq', 'MCQ'], ['written', 'Written']].map(([t, n]) => ({t, n, a: sc.a.filter(q => q.type === t)})).filter(x => x.a.length);
   app.innerHTML = topBar() + BK('‹ رجوع') + crumb() + '<h2>' + esc(sc.t) + '</h2>' +
-    ts.map((x, n) => '<button class="sub kty' + (DINA_LEC.test(k || '') && !(x.t === 'mcq' && /^\s*11\s*-\s*Basal Ganglia/i.test(k || '')) ? ' dnb' : '') + '" data-n="' + n + '"><b>' + x.n + '</b><br><small>' + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('');
+    ts.map((x, n) => '<button class="sub kty' + (DINA_LEC.test(k || '') && !(x.t === 'mcq' && /^\s*11\s*-\s*Basal Ganglia/i.test(k || '')) ? ' dnb' : '') + '" data-n="' + n + '"><b>' + x.n + '</b><br><small>' + lockTag(x.a) + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال' + lockNote(x.a) + '</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('');
   bindTop(); on('#bk', () => sectionsView(k));
   document.querySelectorAll('.kty').forEach(b => b.onclick = () => startQuiz({src: sc.f.src, type: ts[+b.dataset.n].t}));
 }
 
 // MCQ / Written: المهم يظهر كخيار جوّاه
 function ktyRender(sc, k, o) {
-  const bt = (x, n) => '<button class="sub kty" data-n="' + n + '"><b>' + esc(x.t) + '</b><br><small>' + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال</small>' + bar(solvedIn(x.a), x.a.length) + '</button>';
+  const bt = (x, n) => '<button class="sub kty" data-n="' + n + '"><b>' + esc(x.t) + '</b><br><small>' + lockTag(x.a) + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال' + lockNote(x.a) + '</small>' + bar(solvedIn(x.a), x.a.length) + '</button>';
   app.innerHTML = topBar() + BK('‹ رجوع') + crumb() + '<h2>' + esc(sc.t) + '</h2>' +
     '<div style="position:relative">' + bt(o[0], 0) + (o.length > 1 ? '<span id="allarw" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:1.9em;font-weight:900;cursor:pointer;line-height:1;border-radius:50%;background:#c0262d;color:#fff;box-shadow:0 2px 6px #0004">▾</span>' : '') + '</div>' +
     '<div id="allsub" style="display:none">' + o.slice(1).map((x, n) => bt(x, n + 1)).join('') + '</div>';
@@ -1309,7 +1318,7 @@ function keyTypesView(sc) {
   view = 'keytypes';
   const ts = [['mcq', 'MCQ'], ['written', 'Written']].map(([t, n]) => ({t, n, a: sc.a.filter(q => q.type === t)})).filter(x => x.a.length);
   app.innerHTML = topBar() + BK('‹ رجوع') + crumb() + '<h2>' + esc(sc.t) + '</h2>' +
-    ts.map((x, n) => '<button class="sub kty" data-n="' + n + '"><b>' + x.n + '</b><br><small>' + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('');
+    ts.map((x, n) => '<button class="sub kty" data-n="' + n + '"><b>' + x.n + '</b><br><small>' + lockTag(x.a) + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال' + lockNote(x.a) + '</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('');
   bindTop(); on('#bk', () => sectionsView());
   document.querySelectorAll('.kty').forEach(b => b.onclick = () => startQuiz({key: 1, type: ts[+b.dataset.n].t}));
 }
@@ -1377,7 +1386,7 @@ function folderView(fid) {
   const mine = meta.filter(q => fitems[f.id].has(q.id));
   const secs = [['mcq', 'MCQ'], ['written', 'Written']].map(([t, n]) => ({t, n, a: mine.filter(q => q.type === t)})).filter(x => x.a.length);
   app.innerHTML = topBar() + BK('‹ المحفوظات') + crumb() + '<h2>📁 ' + esc(f.name) + '</h2>' +
-    (secs.length ? secs.map((x, n) => '<button class="sub fvt" data-k="' + n + '"><b>' + x.n + '</b><br><small>' + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('')
+    (secs.length ? secs.map((x, n) => '<button class="sub fvt" data-k="' + n + '"><b>' + x.n + '</b><br><small>' + lockTag(x.a) + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال' + lockNote(x.a) + '</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('')
       : '<p>القسم فاضي. افتح أي سؤال محفوظ واضغط 📁 عشان تضيفه هنا.</p>') +
     '<div class="row"><button id="fr" type="button">✏️ تغيير الاسم</button><button id="fd" type="button">🗑 حذف القسم</button></div>';
   bindTop(); on('#bk', () => savedTypes(savedLec));
@@ -1452,6 +1461,7 @@ async function startQuiz(f) {
     return q.order('id');
   });
   if (res.error) { alert(accMsg(res.error)); return sectionsView() }
+  if (!res.data.length && meta.some(q => q.locked)) { sectionsView(curLec); return lockedPrompt() }
   qs = res.data; fromSaved = false; shuffled = false;
   const first = qs.findIndex(x => !answered[x.id]);
   i = first < 0 ? 0 : first;
