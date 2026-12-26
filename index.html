@@ -1311,13 +1311,18 @@ function tagTypesView(sc, k) {
 
 // MCQ / Written: المهم يظهر كخيار جوّاه
 function ktyRender(sc, k, o) {
-  const bt = (x, n) => '<button class="sub kty" data-n="' + n + '"><b>' + esc(x.t) + '</b><br><small>' + lockTag(x.a) + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال' + lockNote(x.a) + '</small>' + bar(solvedIn(x.a), x.a.length) + '</button>';
+  const grp = o.find(x => x.kids), main = o.filter(x => x !== grp), flat = main.slice();
+  if (grp) { flat.push(grp); grp.kids.forEach(x => flat.push(x)) }
+  const bt = x => '<button class="sub kty" data-n="' + flat.indexOf(x) + '"><b>' + esc(x.t) + '</b><br><small>' + lockTag(x.a) + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال' + lockNote(x.a) + '</small>' + bar(solvedIn(x.a), x.a.length) + '</button>';
+  const arw = id => '<span id="' + id + '" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:1.9em;font-weight:900;cursor:pointer;line-height:1;border-radius:50%;background:#c0262d;color:#fff;box-shadow:0 2px 6px #0004">▾</span>';
   app.innerHTML = topBar() + BK('‹ رجوع') + crumb() + '<h2>' + esc(sc.t) + '</h2>' +
-    '<div style="position:relative">' + bt(o[0], 0) + (o.length > 1 ? '<span id="allarw" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:1.9em;font-weight:900;cursor:pointer;line-height:1;border-radius:50%;background:#c0262d;color:#fff;box-shadow:0 2px 6px #0004">▾</span>' : '') + '</div>' +
-    '<div id="allsub" style="display:none">' + o.slice(1).map((x, n) => bt(x, n + 1)).join('') + '</div>';
+    '<div style="position:relative">' + bt(main[0]) + (main.length > 1 ? arw('allarw') : '') + '</div>' +
+    '<div id="allsub" style="display:none">' + main.slice(1).map(bt).join('') + '</div>' +
+    (grp ? '<div style="position:relative">' + bt(grp) + arw('grparw') + '</div><div id="grpsub" style="display:none">' + grp.kids.map(bt).join('') + '</div>' : '');
   bindTop(); on('#bk', () => sectionsView(k));
-  document.querySelectorAll('.kty').forEach(b => b.onclick = () => startQuiz(o[+b.dataset.n].f));
-  on('#allarw', e => { e.stopPropagation(); const d = document.getElementById('allsub'), op = d.style.display === 'none'; d.style.display = op ? 'block' : 'none'; document.getElementById('allarw').textContent = op ? '▴' : '▾' });
+  document.querySelectorAll('.kty').forEach(b => b.onclick = () => startQuiz(flat[+b.dataset.n].f));
+  const tog = (aid, sid) => on('#' + aid, e => { e.stopPropagation(); const d = document.getElementById(sid), op = d.style.display === 'none'; d.style.display = op ? 'block' : 'none'; document.getElementById(aid).textContent = op ? '▴' : '▾' });
+  tog('allarw', 'allsub'); if (grp) tog('grparw', 'grpsub');
 }
 function typeKeyView(sc, k) {
   view = 'keytypes';
@@ -1327,8 +1332,11 @@ function typeKeyView(sc, k) {
     const o3 = [{t: 'كل الأسئلة', f: allF, a: sc.a},
       {t: 'MCQ', f: Object.assign({}, sc.f, {nosrc: 1, nokey: 1}), a: sc.a.filter(q => !q.is_key_point && !q.source_tag)},
       {t: '⭐ المهم (ركّز عليه الدكتور)', f: Object.assign({}, sc.f, {key: 1, nosrc: 1}), a: keyA.filter(q => !q.source_tag)}];
-    DYN_INNER.forEach(tg => o3.push({t: tg, f: Object.assign({}, sc.f, {src: tg, nosrc: 0}), a: sc.a.filter(q => q.source_tag === tg)}));
-    return ktyRender(sc, k, o3.filter(x => x.a.length));
+    const YR = /\b(33|34|35|36)\b/, yrKids = [];
+    DYN_INNER.forEach(tg => { const it = {t: tg, f: Object.assign({}, sc.f, {src: tg, nosrc: 0}), a: sc.a.filter(q => q.source_tag === tg)}; if (YR.test(tg)) yrKids.push(it); else o3.push(it) });
+    const kids = yrKids.filter(x => x.a.length), res = o3.filter(x => x.a.length);
+    if (kids.length) res.push({t: 'أسئلة السنين السابقة', f: Object.assign({}, sc.f, {srcIn: kids.map(x => x.t), nosrc: 0}), a: [].concat(...kids.map(x => x.a)), kids});
+    return ktyRender(sc, k, res);
   }
   const focA = keyA.filter(q => q.source_tag === FOCUS_TAG);
   if (focA.length) {
@@ -1409,6 +1417,33 @@ async function folderCreate(name, chapter) {
   if (chapter && chapter !== LEC_ALL) { try { const b = await sb.rpc('folder_bind', {p_id: +data.id, p_chapter: chapter}); if (!b.error && b.data && b.data.ok) f.chapter = chapter; else f.chapter = chapter } catch (e) { f.chapter = chapter } }
   folders.push(f); fitems[f.id] = new Set(); return f;
 }
+// ملزمة الأخطاء: الأسئلة الاختياري اللي اتجاوبت غلط في القسم، مع إجابتك والصح والمصدر. بتتطبع أو تتحفظ PDF
+async function wrongHandout(f, mine) {
+  const wr = mine.filter(q => q.type === 'mcq' && answered[q.id] && !answered[q.id].is_correct);
+  if (!wr.length) return alert('مفيش أسئلة اختياري اتجاوبت غلط في القسم ده');
+  const btn = $('#fh'); if (btn) { btn.disabled = true; btn.textContent = '⏳ بجهّز الملزمة...' }
+  const res = await fetchByIds(wr.map(q => q.id));
+  if (res.error) { if (btn) { btn.disabled = false; btn.textContent = '📄 ملزمة الأخطاء' } return alert('حصلت مشكلة، حاول تاني') }
+  const keys = {};
+  await Promise.all(res.data.map(async q => { const r = await sb.rpc('get_answer_key', {qid: q.id}); if (!r.error && r.data) keys[q.id] = r.data.correct_index }));
+  if (btn) { btn.disabled = false; btn.textContent = '📄 ملزمة الأخطاء' }
+  const L = 'ABCDEF', list = res.data.slice().sort((p, q) => chOf(p).localeCompare(chOf(q), 'ar', {numeric: true}) || p.id - q.id);
+  const items = list.map((q, n) => {
+    const my = answered[q.id].chosen_index, ck = keys[q.id];
+    const ch = (q.choices || []).map((c, k) => '<div class="hc' + (k === ck ? ' hok' : k === my ? ' hno' : '') + '"><b>' + L[k] + '.</b> ' + esc(c) + (k === ck ? ' ✔' : k === my ? ' ✘' : '') + '</div>').join('');
+    const src = q.source_tag && q.source_tag !== 'null' ? ' · ' + esc(q.source_tag) : '';
+    return '<div class="hq"><div class="hm">' + (n + 1) + ') ' + esc(chOf(q)) + src + '</div><p dir="auto" class="hb">' + esc(q.body) + '</p>' + ch +
+      '<div class="hr">إجابتك: <span class="rn">' + (my != null ? L[my] : '—') + '</span> · الإجابة الصح: <span class="gn">' + (ck != null ? L[ck] : '—') + '</span></div></div>';
+  }).join('');
+  const old = document.getElementById('hov'); if (old) old.remove();
+  const ov = document.createElement('div'); ov.id = 'hov';
+  ov.innerHTML = '<style>#hov{position:fixed;inset:0;z-index:100000;background:#fff;color:#111;overflow:auto;padding:14px;font-family:system-ui,sans-serif}#hov .hq{border:1px solid #bbb;border-radius:10px;padding:10px 12px;margin:10px 0;page-break-inside:avoid;break-inside:avoid}#hov .hm{font-size:.8em;color:#666;margin-bottom:4px}#hov .hb{font-weight:600;line-height:1.6;margin:4px 0 8px;white-space:pre-wrap;text-align:left}#hov .hc{padding:5px 8px;margin:3px 0;border-radius:6px;text-align:left;direction:ltr;background:#f4f4f4}#hov .hok{background:#d9f2e0;border:1px solid #2a9d4b}#hov .hno{background:#fbe0e0;border:1px solid #c0262d}#hov .hr{margin-top:8px;font-size:.9em}#hov .rn{color:#c0262d;font-weight:700}#hov .gn{color:#1f7a3a;font-weight:700}#hov .hbt{position:sticky;top:0;background:#fff;padding:6px 0;display:flex;gap:8px;z-index:2}#hov .hbt button{padding:10px 14px;border-radius:10px;border:1px solid #888;background:#eee;color:#111;font-size:1em}@media print{body>*:not(#hov){display:none!important}#hov{position:static!important;overflow:visible!important;padding:0}#hov .hbt{display:none}}</style>' +
+    '<div class="hbt"><button id="hpr" type="button">🖨 طباعة / حفظ PDF</button><button id="hcl" type="button">✖ إغلاق</button></div>' +
+    '<h2 dir="auto" style="margin:6px 0">📄 ملزمة أخطاء: ' + esc(f.name) + '</h2><div style="color:#555">' + list.length + ' سؤال غلط</div>' + items;
+  document.body.appendChild(ov);
+  ov.querySelector('#hcl').onclick = () => ov.remove();
+  ov.querySelector('#hpr').onclick = () => window.print();
+}
 function folderView(fid) {
   const f = folders.find(x => String(x.id) === String(fid)); if (!f) return savedTypes(savedLec);
   view = 'folder'; fromSaved = false;
@@ -1417,8 +1452,9 @@ function folderView(fid) {
   app.innerHTML = topBar() + BK('‹ المحفوظات') + crumb() + '<h2>📁 ' + esc(f.name) + '</h2>' +
     (secs.length ? secs.map((x, n) => '<button class="sub fvt" data-k="' + n + '"><b>' + x.n + '</b><br><small>' + lockTag(x.a) + solvedIn(x.a) + ' / ' + x.a.length + ' سؤال' + lockNote(x.a) + '</small>' + bar(solvedIn(x.a), x.a.length) + '</button>').join('')
       : '<p>القسم فاضي. افتح أي سؤال محفوظ واضغط 📁 عشان تضيفه هنا.</p>') +
-    '<div class="row"><button id="fr" type="button">✏️ تغيير الاسم</button><button id="fd" type="button">🗑 حذف القسم</button></div>';
+    '<div class="row"><button id="fh" type="button">📄 ملزمة الأخطاء</button></div><div class="row"><button id="fr" type="button">✏️ تغيير الاسم</button><button id="fd" type="button">🗑 حذف القسم</button></div>';
   bindTop(); on('#bk', () => savedTypes(savedLec));
+  on('#fh', () => wrongHandout(f, mine));
   document.querySelectorAll('.fvt').forEach(b => b.onclick = async () => {
     loading();
     const res = await fetchByIds(secs[+b.dataset.k].a.map(q => q.id));
@@ -1483,6 +1519,7 @@ async function startQuiz(f) {
     if (curLec !== LEC_ALL) q = curLec ? q.eq('chapter', curLec) : q.is('chapter', 'null');
     if (f.key) q = q.eq('is_key_point', 'true');
     if (f.src) q = q.eq('source_tag', f.src);
+    if (f.srcIn) q = q.in('source_tag', f.srcIn);
     if (f.notin) q = q.or('source_tag.is.null,source_tag.not.in.(' + f.notin.map(x => '"' + x + '"').join(',') + ')');
     if (f.nosrc) q = q.is('source_tag', 'null');
     if (f.nokey) q = q.eq('is_key_point', 'false');
