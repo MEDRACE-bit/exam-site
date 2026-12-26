@@ -1542,7 +1542,7 @@ async function startQuiz(f) {
     if (curLec !== LEC_ALL) q = curLec ? q.eq('chapter', curLec) : q.is('chapter', 'null');
     if (f.key) q = q.eq('is_key_point', 'true');
     if (f.src) q = q.eq('source_tag', f.src);
-    if (f.srcIn) q = q.in('source_tag', f.srcIn);
+    if (f.srcIn) q = q.inList('source_tag', f.srcIn);
     if (f.notin) q = q.or('source_tag.is.null,source_tag.not.in.(' + f.notin.map(x => '"' + x + '"').join(',') + ')');
     if (f.nosrc) q = q.is('source_tag', 'null');
     if (f.nokey) q = q.eq('is_key_point', 'false');
