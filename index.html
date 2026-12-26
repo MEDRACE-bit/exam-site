@@ -1438,11 +1438,22 @@ async function wrongHandout(f, mine) {
   const old = document.getElementById('hov'); if (old) old.remove();
   const ov = document.createElement('div'); ov.id = 'hov';
   ov.innerHTML = '<style>#hov{position:fixed;inset:0;z-index:100000;background:#fff;color:#111;overflow:auto;padding:14px;font-family:system-ui,sans-serif}#hov .hq{border:1px solid #bbb;border-radius:10px;padding:10px 12px;margin:10px 0;page-break-inside:avoid;break-inside:avoid}#hov .hm{font-size:.8em;color:#666;margin-bottom:4px}#hov .hb{font-weight:600;line-height:1.6;margin:4px 0 8px;white-space:pre-wrap;text-align:left}#hov .hc{padding:5px 8px;margin:3px 0;border-radius:6px;text-align:left;direction:ltr;background:#f4f4f4}#hov .hok{background:#d9f2e0;border:1px solid #2a9d4b}#hov .hno{background:#fbe0e0;border:1px solid #c0262d}#hov .hr{margin-top:8px;font-size:.9em}#hov .rn{color:#c0262d;font-weight:700}#hov .gn{color:#1f7a3a;font-weight:700}#hov .hbt{position:sticky;top:0;background:#fff;padding:6px 0;display:flex;gap:8px;z-index:2}#hov .hbt button{padding:10px 14px;border-radius:10px;border:1px solid #888;background:#eee;color:#111;font-size:1em}@media print{body>*:not(#hov){display:none!important}#hov{position:static!important;overflow:visible!important;padding:0}#hov .hbt{display:none}}</style>' +
-    '<div class="hbt"><button id="hpr" type="button">🖨 طباعة / حفظ PDF</button><button id="hcl" type="button">✖ إغلاق</button></div>' +
+    '<div class="hbt"><button id="hpr" type="button">⬇ تحميل PDF</button><button id="hcl" type="button">✖ إغلاق</button></div>' +
     '<h2 dir="auto" style="margin:6px 0">📄 ملزمة أخطاء: ' + esc(f.name) + '</h2><div style="color:#555">' + list.length + ' سؤال غلط</div>' + items;
   document.body.appendChild(ov);
   ov.querySelector('#hcl').onclick = () => ov.remove();
-  ov.querySelector('#hpr').onclick = () => window.print();
+  ov.querySelector('#hpr').onclick = async () => {
+    const b = ov.querySelector('#hpr'); b.disabled = true; b.textContent = '⏳ بجهّز الـPDF...';
+    try {
+      if (!window.html2pdf) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc) });
+      const c = ov.cloneNode(true); c.querySelector('.hbt').remove();
+      c.style.cssText = 'position:static;width:720px;background:#fff;color:#111;padding:10px;overflow:visible';
+      const nm = ('ملزمة-أخطاء-' + f.name).replace(/[\\/:*?"<>|]+/g, ' ').trim();
+      await html2pdf().set({margin: 8, filename: nm + '.pdf', image: {type: 'jpeg', quality: 0.95}, html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff'}, jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'}, pagebreak: {mode: ['css', 'legacy'], avoid: '.hq'}}).from(c).save();
+      b.textContent = '✅ اتحمّل (شوفه في الإشعارات)';
+    } catch (e) { b.textContent = '⚠️ فشل، جرّب تاني' }
+    setTimeout(() => { b.disabled = false; b.textContent = '⬇ تحميل PDF' }, 2500);
+  };
 }
 function folderView(fid) {
   const f = folders.find(x => String(x.id) === String(fid)); if (!f) return savedTypes(savedLec);
