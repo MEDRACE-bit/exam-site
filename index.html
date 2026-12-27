@@ -231,6 +231,7 @@ function makeClient(url, key) {
     offset(n) { this.p.set('offset', n); return this }
     inList(c, arr) { this.p.append(c, 'in.(' + arr.join(',') + ')'); return this }
     is(c, v) { this.p.append(c, 'is.' + v); return this }
+    or(e) { this.p.append('or', '(' + e + ')'); return this }
     single() { this.one = true; return this }
     then(a, b) {
       if (this.o.length) this.p.set('order', this.o.join(','));
