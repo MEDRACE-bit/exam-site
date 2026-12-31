@@ -320,7 +320,7 @@ const FREE_FIRST = {1: 2, 3: 1};   // الفرقة: عدد أول محاضرات
 const FREE_FIRST_YEARS = Object.keys(FREE_FIRST).map(Number);
 const firstFree = (sub, ch) => { const n = FREE_FIRST[sub.year], m = /^\s*(\d+)\s*[-–]/.exec(ch || ''); return !!(n && m && +m[1] >= 1 && +m[1] <= n) };
 // محاضرات مجانية إضافية (بالاسم): الفرقة + البلوك + المادة + اسم المحاضرة
-const FREE_LECS = [{year: 3, block: /resp|rps/i, name: /micro/i, ch: /^\s*3\s*[-–]\s*Community-Acquired/i}, {year: 3, block: /resp|rps/i, name: /امتحانات/, ch: /./}, {year: 3, block: /cns/i, name: /anat/i, ch: /^\s*12\s*[-–]\s*اسئلة تدريبية\s*$/}];
+const FREE_LECS = [{year: 3, block: /resp|rps/i, name: /micro/i, ch: /^\s*3\s*[-–]\s*Community-Acquired/i}, {year: 3, block: /resp|rps/i, name: /امتحانات/, ch: /./}];
 const isFreeLec = (sub, ch) => firstFree(sub, ch) || FREE_LECS.some(x => x.year === sub.year && x.block.test(sub.block || '') && x.name.test(sub.name || '') && x.ch.test(ch || ''));
 const passOn = (y, b) => (blockShop.passes[bkKey(y, b)] || 0) > Date.now();
 const HIDDEN_BLOCKS = [];   // بلوكات مخفية عن الطلاب (EBM اتفتح كهدية)
@@ -1331,7 +1331,7 @@ function typeKeyView(sc, k) {
   if (sc.a.some(q => DYN_INNER.includes(q.source_tag))) {
     const allF = Object.assign({}, sc.f); if (allF.nosrc) { delete allF.nosrc; allF.notin = TAIL_TAGS }
     const o3 = [{t: 'كل الأسئلة', f: allF, a: sc.a},
-      {t: 'MCQ', f: Object.assign({}, sc.f, {nosrc: 1, nokey: 1}), a: sc.a.filter(q => !q.is_key_point && !q.source_tag)},
+      {t: sc.f.type === 'written' ? 'Ordinary' : 'MCQ', f: Object.assign({}, sc.f, {nosrc: 1, nokey: 1}), a: sc.a.filter(q => !q.is_key_point && !q.source_tag)},
       {t: '⭐ المهم (ركّز عليه الدكتور)', f: Object.assign({}, sc.f, {key: 1, nosrc: 1}), a: keyA.filter(q => !q.source_tag)}];
     const YR = /\b(33|34|35|36)\b/, yrKids = [];
     DYN_INNER.forEach(tg => { const it = {t: tg, f: Object.assign({}, sc.f, {src: tg, nosrc: 0}), a: sc.a.filter(q => q.source_tag === tg)}; if (YR.test(tg)) yrKids.push(it); else o3.push(it) });
@@ -1615,7 +1615,32 @@ function quizView() {
       mark(k, data.correct_index);
     });
   } else {
-    box.innerHTML = '<textarea id="wa" rows="4" dir="ltr" style="text-align:left" placeholder="اكتب إجابتك هنا..."></textarea><button class="btn" id="rv" style="background:#2a1616">إظهار الإجابة النموذجية</button><div id="mo" class="card" style="display:none" dir="auto"></div>';
+    box.innerHTML = '<textarea id="wa" rows="4" dir="ltr" style="text-align:left" placeholder="اكتب إجابتك هنا..."></textarea><button class="btn" id="ai" style="background:#1d2a4a">🤖 صحّح إجابتي بالذكاء الاصطناعي</button><div id="ao" class="card" style="display:none" dir="auto"></div><button class="btn" id="rv" style="background:#2a1616">إظهار الإجابة النموذجية</button><div id="mo" class="card" style="display:none" dir="auto"></div>';
+    on('#ai', async () => {
+      const ans = $('#wa').value.trim();
+      if (ans.length < 3) return alert('اكتب إجابتك الأول');
+      const b = $('#ai'), o = $('#ao'); b.disabled = true; b.textContent = '⏳ بصحّح...';
+      try {
+        const ss = (await sb.auth.getSession()).data.session;
+        const r = await fetch(CFG.url + '/functions/v1/grade-written', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + (ss ? ss.access_token : CFG.key)}, body: JSON.stringify({qid: q.id, answer: ans})});
+        const d = await r.json().catch(() => ({}));
+        o.style.display = 'block';
+        if (!r.ok) {
+          const m = {login_required: 'سجّل دخول الأول', no_access: 'السؤال ده مش متاح ليك', no_model_answer: 'السؤال ده مفيهوش إجابة نموذجية للتصحيح', limit: 'وصلت للحد اليومي للتصحيح (' + (d.limit || '') + ' إجابة). جرّب بكرة', ai_failed: 'التصحيح مش شغّال دلوقتي، جرّب بعد شوية', ai_bad_output: 'حصلت مشكلة في التصحيح، جرّب تاني'};
+          o.innerHTML = '⚠️ ' + esc(r.status === 404 ? 'خدمة التصحيح لسه مش مفعّلة' : (m[d.error] || 'حصلت مشكلة، جرّب تاني'));
+        } else {
+          const col = d.score >= 70 ? '#2e9e5b' : d.score >= 40 ? '#d9a21b' : '#c0262d';
+          const li = (arr, ic) => arr && arr.length ? arr.map(x => '<div dir="ltr" style="text-align:left;margin:3px 0">' + ic + ' ' + esc(x) + '</div>').join('') : '';
+          o.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>🤖 تقييمك</b><b style="color:' + col + ';font-size:1.4em">' + d.score + '%</b></div>' + bar(d.score, 100) +
+            (d.covered && d.covered.length ? '<p style="margin:10px 0 2px"><b>جبته صح:</b></p>' + li(d.covered, '✅') : '') +
+            (d.missing && d.missing.length ? '<p style="margin:10px 0 2px"><b>ناقصك:</b></p>' + li(d.missing, '❌') : '') +
+            (d.wrong && d.wrong.length ? '<p style="margin:10px 0 2px"><b>غلط:</b></p>' + li(d.wrong, '⚠️') : '') +
+            (d.feedback ? '<p style="margin-top:10px">' + esc(d.feedback) + '</p>' : '') +
+            '<small style="opacity:.6">تصحيح آلي تقريبي، قارنه بالإجابة النموذجية. متبقي لك ' + d.left + ' تصحيح النهارده</small>';
+        }
+      } catch (e) { o.style.display = 'block'; o.textContent = '⚠️ مفيش اتصال، جرّب تاني' }
+      b.disabled = false; b.textContent = '🤖 صحّح إجابتي بالذكاء الاصطناعي';
+    });
     on('#rv', async () => {
       const {data, error} = await sb.rpc('reveal_model_answer', {qid: q.id});
       if (error) return alert(accMsg(error));
