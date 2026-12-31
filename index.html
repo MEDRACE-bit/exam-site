@@ -1099,7 +1099,7 @@ async function freeExamView(y, block) {
   const list = subs.filter(x => x.year === y && x.block === block);
   const res = await fetchAll(() => sb.from('questions').select('id,subject_id,type,source_tag').in('source_tag', FREE_TAGS).in('subject_id', list.map(x => x.id)).order('id'));
   if (res.error) { alert(accMsg(res.error)); return blocksView(y) }
-  let h = topBar() + BK('‹ البلوكات') + crumb() + '<h2>🎁 MID 35 / FINAL 35 (مجاني)</h2>';
+  let h = topBar() + BK('‹ البلوكات') + crumb() + '<h2>🎁 MID 35 / FINAL 35 (تجريبي)</h2>';
   const rows = res.data || [], items = [];
   list.forEach(sub => {
     const mine = rows.filter(q => q.subject_id === sub.id);
@@ -1615,13 +1615,13 @@ function quizView() {
       mark(k, data.correct_index);
     });
   } else {
-    box.innerHTML = '<textarea id="wa" rows="4" dir="ltr" style="text-align:left" placeholder="اكتب إجابتك هنا..."></textarea><button class="btn" id="ai" style="background:#1d2a4a">✅ صحّح إجابتي (مجاني)</button><div id="ao" class="card" style="display:none" dir="auto"></div><button class="btn" id="rv" style="background:#2a1616">إظهار الإجابة النموذجية</button><div id="mo" class="card" style="display:none" dir="auto"></div>';
+    box.innerHTML = '<textarea id="wa" rows="4" dir="ltr" style="text-align:left" placeholder="اكتب إجابتك هنا..."></textarea><button class="btn" id="ai" style="background:#1d2a4a">✅ صحّح إجابتي (تجريبي)</button><div id="ao" class="card" style="display:none" dir="auto"></div><button class="btn" id="rv" style="background:#2a1616">إظهار الإجابة النموذجية</button><div id="mo" class="card" style="display:none" dir="auto"></div>';
     on('#ai', async () => {
       const ans = $('#wa').value.trim();
       if (ans.length < 3) return alert('اكتب إجابتك الأول');
       const b = $('#ai'), o = $('#ao'); b.disabled = true; b.textContent = '⏳ بصحّح...';
       const {data, error} = await sb.rpc('reveal_model_answer', {qid: q.id});
-      b.disabled = false; b.textContent = '✅ صحّح إجابتي (مجاني)';
+      b.disabled = false; b.textContent = '✅ صحّح إجابتي (تجريبي)';
       o.style.display = 'block';
       if (error || !data) { o.textContent = '⚠️ ' + (error ? accMsg(error) : 'السؤال ده مفيهوش إجابة نموذجية للتصحيح'); return }
       const txt = typeof data === 'string' ? data : (data.model_answer || data.answer || JSON.stringify(data));
