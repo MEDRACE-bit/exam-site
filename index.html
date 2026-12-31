@@ -1615,31 +1615,30 @@ function quizView() {
       mark(k, data.correct_index);
     });
   } else {
-    box.innerHTML = '<textarea id="wa" rows="4" dir="ltr" style="text-align:left" placeholder="اكتب إجابتك هنا..."></textarea><button class="btn" id="ai" style="background:#1d2a4a">🤖 صحّح إجابتي بالذكاء الاصطناعي</button><div id="ao" class="card" style="display:none" dir="auto"></div><button class="btn" id="rv" style="background:#2a1616">إظهار الإجابة النموذجية</button><div id="mo" class="card" style="display:none" dir="auto"></div>';
+    box.innerHTML = '<textarea id="wa" rows="4" dir="ltr" style="text-align:left" placeholder="اكتب إجابتك هنا..."></textarea><button class="btn" id="ai" style="background:#1d2a4a">✅ صحّح إجابتي (مجاني)</button><div id="ao" class="card" style="display:none" dir="auto"></div><button class="btn" id="rv" style="background:#2a1616">إظهار الإجابة النموذجية</button><div id="mo" class="card" style="display:none" dir="auto"></div>';
     on('#ai', async () => {
       const ans = $('#wa').value.trim();
       if (ans.length < 3) return alert('اكتب إجابتك الأول');
       const b = $('#ai'), o = $('#ao'); b.disabled = true; b.textContent = '⏳ بصحّح...';
-      try {
-        const ss = (await sb.auth.getSession()).data.session;
-        const r = await fetch(CFG.url + '/functions/v1/grade-written', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + (ss ? ss.access_token : CFG.key)}, body: JSON.stringify({qid: q.id, answer: ans})});
-        const d = await r.json().catch(() => ({}));
-        o.style.display = 'block';
-        if (!r.ok) {
-          const m = {login_required: 'سجّل دخول الأول', no_access: 'السؤال ده مش متاح ليك', no_model_answer: 'السؤال ده مفيهوش إجابة نموذجية للتصحيح', limit: 'وصلت للحد اليومي للتصحيح (' + (d.limit || '') + ' إجابة). جرّب بكرة', ai_failed: 'التصحيح مش شغّال دلوقتي، جرّب بعد شوية', ai_bad_output: 'حصلت مشكلة في التصحيح، جرّب تاني'};
-          o.innerHTML = '⚠️ ' + esc(r.status === 404 ? 'خدمة التصحيح لسه مش مفعّلة' : (m[d.error] || 'حصلت مشكلة، جرّب تاني'));
-        } else {
-          const col = d.score >= 70 ? '#2e9e5b' : d.score >= 40 ? '#d9a21b' : '#c0262d';
-          const li = (arr, ic) => arr && arr.length ? arr.map(x => '<div dir="ltr" style="text-align:left;margin:3px 0">' + ic + ' ' + esc(x) + '</div>').join('') : '';
-          o.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>🤖 تقييمك</b><b style="color:' + col + ';font-size:1.4em">' + d.score + '%</b></div>' + bar(d.score, 100) +
-            (d.covered && d.covered.length ? '<p style="margin:10px 0 2px"><b>جبته صح:</b></p>' + li(d.covered, '✅') : '') +
-            (d.missing && d.missing.length ? '<p style="margin:10px 0 2px"><b>ناقصك:</b></p>' + li(d.missing, '❌') : '') +
-            (d.wrong && d.wrong.length ? '<p style="margin:10px 0 2px"><b>غلط:</b></p>' + li(d.wrong, '⚠️') : '') +
-            (d.feedback ? '<p style="margin-top:10px">' + esc(d.feedback) + '</p>' : '') +
-            '<small style="opacity:.6">تصحيح آلي تقريبي، قارنه بالإجابة النموذجية. متبقي لك ' + d.left + ' تصحيح النهارده</small>';
-        }
-      } catch (e) { o.style.display = 'block'; o.textContent = '⚠️ مفيش اتصال، جرّب تاني' }
-      b.disabled = false; b.textContent = '🤖 صحّح إجابتي بالذكاء الاصطناعي';
+      const {data, error} = await sb.rpc('reveal_model_answer', {qid: q.id});
+      b.disabled = false; b.textContent = '✅ صحّح إجابتي (مجاني)';
+      o.style.display = 'block';
+      if (error || !data) { o.textContent = '⚠️ ' + (error ? accMsg(error) : 'السؤال ده مفيهوش إجابة نموذجية للتصحيح'); return }
+      const txt = typeof data === 'string' ? data : (data.model_answer || data.answer || JSON.stringify(data));
+      const STOP = new Set('the and for are was were with that this from have has had not its into than then them they their there which when what where while will would can could may might should been being also such any all each both more most some other only over under between during after before about because due through same very per via'.split(' '));
+      const norm = t => String(t).toLowerCase().replace(/[^a-z0-9\u0600-\u06ff\s]/g, ' ').split(/\s+/).filter(w => w.length >= 3 && !STOP.has(w)).map(w => w.slice(0, 5));
+      const mine = new Set(norm(ans));
+      const pts = String(txt).replace(/<[^>]*>/g, '\n').split(/\n+/).map(x => x.replace(/^\s*(?:[-•*·]|\d+\s*[).:-]|[a-z]\s*[).])\s*/i, '').trim()).filter(x => x && !/:\s*$/.test(x)).map(x => ({t: x, k: Array.from(new Set(norm(x)))})).filter(x => x.k.length >= 2 || (x.k.length === 1 && x.t.length < 40));
+      if (!pts.length) { o.textContent = '⚠️ مش قادر أصحّح السؤال ده تلقائيًا، قارنه بالإجابة النموذجية'; return }
+      const hit = pts.filter(x => x.k.filter(w => mine.has(w)).length / x.k.length >= 0.5);
+      const miss = pts.filter(x => !hit.includes(x));
+      const score = Math.round(hit.length / pts.length * 100);
+      const col = score >= 70 ? '#2e9e5b' : score >= 40 ? '#d9a21b' : '#c0262d';
+      const li = (arr, ic) => arr.map(x => '<div dir="ltr" style="text-align:left;margin:3px 0">' + ic + ' ' + esc(x.t) + '</div>').join('');
+      o.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>تقييمك</b><b style="color:' + col + ';font-size:1.4em">' + score + '%</b></div>' + bar(score, 100) +
+        (hit.length ? '<p style="margin:10px 0 2px"><b>جبته صح:</b></p>' + li(hit, '✅') : '') +
+        (miss.length ? '<p style="margin:10px 0 2px"><b>ناقصك:</b></p>' + li(miss, '❌') : '') +
+        '<small style="opacity:.6">تصحيح آلي تقريبي بمقارنة الكلمات المفتاحية، وممكن يظلمك لو كتبت بصياغة مختلفة. قارنه بالإجابة النموذجية.</small>';
     });
     on('#rv', async () => {
       const {data, error} = await sb.rpc('reveal_model_answer', {qid: q.id});
