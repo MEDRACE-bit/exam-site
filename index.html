@@ -1639,6 +1639,7 @@ function quizView() {
         (hit.length ? '<p style="margin:10px 0 2px"><b>جبته صح:</b></p>' + li(hit, '✅') : '') +
         (miss.length ? '<p style="margin:10px 0 2px"><b>ناقصك:</b></p>' + li(miss, '❌') : '') +
         '<small style="opacity:.6">تصحيح آلي تقريبي بمقارنة الكلمات المفتاحية، وممكن يظلمك لو كتبت بصياغة مختلفة. قارنه بالإجابة النموذجية.</small>';
+      if (!answered[q.id]) { answered[q.id] = {chosen_index: 0, is_correct: true}; sb.rpc('mark_written_done', {qid: q.id}).then(r => { if (r.error || (r.data && r.data.ok === false)) delete answered[q.id] }) }
     });
     on('#rv', async () => {
       const {data, error} = await sb.rpc('reveal_model_answer', {qid: q.id});
