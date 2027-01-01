@@ -573,8 +573,8 @@ const LEC_TAGS = [
   [/histo/i, LECRE('4'), '2 Marks', 'green'],
   [/histo/i, LECRE('5'), '1 Mark', 'green'],
   [/histo/i, LECRE('6'), '2 Marks', 'green'],
-  [/bio/i, LECRE('1'), '1 Mark', 'green'],
-  [/bio/i, LECRE('2'), '3 Marks', 'green'],
+  [/biochem/i, LECRE('1'), '1 Mark', 'green'],
+  [/biochem/i, LECRE('2'), '3 Marks', 'green'],
   [/physio/i, LECRE('1'), '2 Marks', 'green'],
   [/physio/i, LECRE('4'), '2 Marks · shared', 'green'],
   [/physio/i, LECRE('4B'), '2 Marks · shared', 'green'],
@@ -601,8 +601,7 @@ const LEC_TAGS = [
   [/micro/i, LECRE('1'), '1 Mark', 'green'],
   [/micro/i, LECRE('2'), '1 Mark', 'green'],
   [/micro/i, LECRE('3'), '2 Marks', 'green'],
-  [/micro/i, LECRE('4'), '1 Mark · shared', 'green'],
-  [/micro/i, LECRE('5'), '1 Mark · shared', 'green'],
+  [/micro/i, LECRE('4'), '1 Mark', 'green'],
   [/paras/i, LECRE('1'), '2 Marks', 'green'],
   [/paras/i, LECRE('2'), '1 Mark', 'green'],
   [/paras/i, LECRE('3'), '1 Mark · shared', 'green'],
@@ -611,7 +610,7 @@ const LEC_TAGS = [
 const lecName = k => k === LEC_ALL ? 'كل المحاضرات' : (k || 'عام');
 const NOFINAL = [[/histo/i, 1], [/physio/i, 2], [/physio/i, 3], [/pharm/i, 1], [/patho/i, 1], [/patho/i, 2]];   // محاضرات CNS مش جاية في الفاينال
 const isNoFinal = k => { if (!k || !curSub || curSub.year !== 3 || !/cns/i.test(curSub.block || '')) return false; const m = /^[\s\u200e\u200f]*(\d+)[A-Za-z]?\s*-/.exec(k); return !!m && NOFINAL.some(([r, n]) => r.test(curSub.name || '') && n === +m[1]) };
-const lecBadges = (k, free) => { const b = []; if (k) LEC_TAGS.forEach(([sr, lr, txt, col]) => { if ((col !== 'green' || isCns3()) && (!sr || (curSub && sr.test(curSub.name || ''))) && lr.test(k)) b.push('<i class="t-' + (col || 'blue') + '">' + txt + '</i>') }); if (isNoFinal(k)) b.push('<i class="nf">isn\'t coming in the final</i>'); if (free) b.push('<i class="fr">MID 35 + FINAL 35 + MID 36</i>'); if (k && curSub && curSub.year === 3 && /physio/i.test(curSub.name || '')) { if (DINA_LEC.test(k)) b.push('DR dina'); if (WRITTEN_ONLY.test(k)) b.push('Written only') } b.sort((x, y) => (x.includes('t-green') ? 1 : 0) - (y.includes('t-green') ? 1 : 0)); return b.length ? '<span class="lbd">' + b.map(x => x.startsWith('<i') ? x : '<i>' + x + '</i>').join('') + '</span>' : '' };
+const lecBadges = (k, free, merged) => { const b = []; if (k) LEC_TAGS.forEach(([sr, lr, txt, col]) => { if ((col !== 'green' || isCns3()) && (!sr || (curSub && sr.test(curSub.name || ''))) && lr.test(k)) b.push('<i class="t-' + (col || 'blue') + '">' + (merged ? txt.replace(' · shared', '') : txt) + '</i>') }); if (isNoFinal(k)) b.push('<i class="nf">isn\'t coming in the final</i>'); if (free) b.push('<i class="fr">MID 35 + FINAL 35 + MID 36</i>'); if (k && curSub && curSub.year === 3 && /physio/i.test(curSub.name || '')) { if (DINA_LEC.test(k)) b.push('DR dina'); if (WRITTEN_ONLY.test(k)) b.push('Written only') } b.sort((x, y) => (x.includes('t-green') ? 1 : 0) - (y.includes('t-green') ? 1 : 0)); return b.length ? '<span class="lbd">' + b.map(x => x.startsWith('<i') ? x : '<i>' + x + '</i>').join('') + '</span>' : '' };
 // لو المحاضرة محدّدة نوع أسئلة واحد (MCQ only / Written only) بنرجّع النوع ده، والنوع التاني بيتظلّل
 const lecOnly = k => { if (!k || !curSub) return ''; for (const [sr, lr, txt] of LEC_TAGS) { if ((!sr || sr.test(curSub.name || '')) && lr.test(k)) { if (/mcq only/i.test(txt)) return 'mcq'; if (/written only/i.test(txt)) return 'written' } } if (curSub.year === 3 && /physio/i.test(curSub.name || '') && WRITTEN_ONLY.test(k)) return 'written'; return '' };
 const solvedIn = a => a.filter(m => answered[m.id]).length;
@@ -1225,10 +1224,16 @@ async function loadLecMeta(sub) {
   return true;
 }
 // محاضرات بتتعرض في خانة واحدة (لما تدوس عليها بتطلع المحاضرات منفصلة، والأسئلة مش متدمجة)
-const LEC_GROUPS = [];   // مفيش دمج دلوقتي (مثال: {y: 3, n: /patho/i, b: /renal/i, members: [/^\s*4\s*-/, /^\s*5\s*-/]})
+// محاضرات درجتها مشتركة: بتتدمج في خانة واحدة، ولما تدوس عليها بتختار المحاضرة اللي عايزها
+const LEC_GROUPS = [
+  {y: 3, n: /anat/i, b: /cns/i, members: [LECRE('4'), LECRE('5')]},
+  {y: 3, n: /physio/i, b: /cns/i, members: [LECRE('4'), LECRE('4B')]},
+  {y: 3, n: /physio/i, b: /cns/i, members: [LECRE('6'), LECRE('7')]},
+  {y: 3, n: /paras/i, b: /cns/i, members: [LECRE('3'), LECRE('4')]},
+];
 let openGroup = null;
-const groupOf = sub => LEC_GROUPS.find(g => g.y === sub.year && g.n.test(sub.name || '') && g.b.test(sub.block || ''));
-const groupName = ks => { const p = ks.map(k => { const m = /^\s*(\d+)\s*-\s*(.*)$/.exec(k); return m ? [m[1], m[2]] : ['', k] }); return p.every(x => x[0]) ? p.map(x => x[0]).join(' & ') + ' - ' + p.map(x => x[1]).join(' & ') : ks.join(' & ') };
+const groupsOf = sub => LEC_GROUPS.filter(g => g.y === sub.year && g.n.test(sub.name || '') && g.b.test(sub.block || ''));
+const groupName = ks => { const p = ks.map(k => { const m = /^[\s\u200e\u200f]*(\d+[A-Za-z]?)\s*-\s*(.*)$/.exec(k); return m ? [m[1], m[2]] : ['', k] }); return p.every(x => x[0]) ? p.map(x => x[0]).join(' & ') + ' - ' + p.map(x => x[1]).join(' & ') : ks.join(' & ') };
 async function lecturesView(sub) {
   view = 'lectures'; curSub = sub; curLec = null;
   if (!(pracMode ? unlocked() : canBlock(sub.year, sub.block))) {
@@ -1238,10 +1243,19 @@ async function lecturesView(sub) {
     let h = topBar() + BK(subs.filter(x => x.year === curYear && x.block === curBlock).length === 1 ? '‹ البلوكات' : '‹ المواد') + crumb() + '<h2>' + icon(sub.name) + esc(sub.name) + '</h2>';
     if (le) h += '<p>حصلت مشكلة، حاول تاني</p>';
     else if (!(ls || []).filter(x => isPrac(x.chapter) === pracMode).length) h += '<p>لسه مفيش أسئلة في المادة دي</p>';
-    else (ls || []).filter(x => isPrac(x.chapter) === pracMode).slice().sort((a, b) => lecCmp(a.chapter, b.chapter)).forEach(x => { let bt = (!pracMode && isFreeLec(sub, x.chapter)) ? '<button class="sub lec freel" data-k="' + esc(x.chapter.trim()) + '"><b>🎁 ' + esc(lecName(x.chapter)) + '</b><br><small>' + (sub.year === 1 ? 'هدية' : 'مجانية') + ' · ' + x.n + ' سؤال</small></button>' : '<button class="sub locked lkb"><b>🔒 ' + esc(lecName(x.chapter)) + '</b><br><small>' + x.n + ' سؤال</small></button>'; const bd = lecBadges(x.chapter), hasFree = !pracMode && !isFreeLec(sub, x.chapter) && x.fr > 0;
+    else {
+      const lst = (ls || []).filter(x => isPrac(x.chapter) === pracMode).slice().sort((a, b) => lecCmp(a.chapter, b.chapter));
+      const act = (!pracMode ? groupsOf(sub) : []).map(g => ({g, items: lst.filter(x => g.members.some(re => re.test(x.chapter)))})).filter(x => x.items.length > 1);
+      if (openGroup && (openGroup.sid !== sub.id || !act[openGroup.idx])) openGroup = null;
+      let show = lst;
+      if (openGroup) { const its = act[openGroup.idx].items; show = its; h = topBar() + BK('‹ المحاضرات') + crumb() + '<h2>' + icon(sub.name) + esc(groupName(its.map(y => y.chapter))) + '</h2>' }
+      else { const done = new Set(); show = []; lst.forEach(x => { const gi = act.findIndex(a => a.items.includes(x)); if (gi < 0) show.push(x); else if (!done.has(gi)) { done.add(gi); const its = act[gi].items; show.push({grp: gi, chapter: its[0].chapter, n: its.reduce((t, y) => t + y.n, 0), names: groupName(its.map(y => y.chapter))}) } }) }
+      show.forEach(x => { if (x.grp !== undefined) { const gb = lecBadges(x.chapter, false, true); h += '<div class="lrow"><button class="sub lec lgrp' + (gb ? ' hb' : '') + '" data-gi="' + x.grp + '"><b>' + esc(x.names) + '</b><br><small>' + x.n + ' سؤال</small></button>' + gb + '</div>'; return } let bt = (!pracMode && isFreeLec(sub, x.chapter)) ? '<button class="sub lec freel" data-k="' + esc(x.chapter.trim()) + '"><b>🎁 ' + esc(lecName(x.chapter)) + '</b><br><small>' + (sub.year === 1 ? 'هدية' : 'مجانية') + ' · ' + x.n + ' سؤال</small></button>' : '<button class="sub locked lkb"><b>🔒 ' + esc(lecName(x.chapter)) + '</b><br><small>' + x.n + ' سؤال</small></button>'; const bd = lecBadges(x.chapter), hasFree = !pracMode && !isFreeLec(sub, x.chapter) && x.fr > 0;
       if (hasFree) h += '<div class="lrow"><div class="lmain">' + bt + bd.replace('class="lbd"', 'class="lbd lbdb"') + '</div><div class="sidecol"><button class="sub fside freel" data-k="' + esc(x.chapter.trim()) + '"><b>MID/FINAL</b><br><small>🎁 ' + x.fr + ' مجاني</small></button></div></div>';
       else h += '<div class="lrow">' + (bd ? bt.replace('class="sub ', 'class="sub hb ') : bt) + bd + '</div>' });
-    app.innerHTML = h; bindTop(); on('#bk', backFromLec);
+    }
+    app.innerHTML = h; bindTop(); on('#bk', openGroup ? () => { openGroup = null; lecturesView(sub) } : backFromLec);
+    document.querySelectorAll('.lgrp').forEach(b => b.onclick = () => { openGroup = {sid: sub.id, idx: +b.dataset.gi}; lecturesView(sub) });
     document.querySelectorAll('.lkb').forEach(b => b.onclick = () => lockedPrompt(pracMode ? 0 : sub.year, sub.block, () => lecturesView(sub)));
     document.querySelectorAll('.freel').forEach(b => b.onclick = async () => { if (await loadLecMeta(sub)) { meta = meta.filter(q => !q.locked); sectionsView(b.dataset.k) } });
     return;
@@ -1256,24 +1270,20 @@ async function lecturesView(sub) {
   if (!Object.keys(groups).length) html += '<p>لسه مفيش أسئلة في ' + (pracMode ? 'العملي ده' : 'المادة دي') + '</p>';
   else {
     let ks = Object.keys(groups).sort(lecCmp);
-    const grp = !pracMode && groupOf(sub);
-    const gks = grp ? ks.filter(k => grp.members.some(re => re.test(k))) : [];
-    if (openGroup && (openGroup.sid !== sub.id || gks.length < 2)) openGroup = null;
-    if (grp && gks.length > 1) {
-      if (openGroup) {
-        html = topBar() + BK('‹ المحاضرات') + crumb() + '<h2>' + icon(sub.name) + esc(groupName(gks)) + '</h2>';
-        gks.forEach(k => { html += card(k, lecName(k), groups[k]) });
-        app.innerHTML = html; bindTop(); on('#bk', () => { openGroup = null; lecturesView(sub) });
-        document.querySelectorAll('.lec').forEach(b => b.onclick = () => sectionsView(b.dataset.k));
-        return;
-      }
-      const all = [].concat(...gks.map(k => groups[k]));
-      ks = ks.filter(k => gks.indexOf(k) < 0);
-      const first = ks.filter(k => lecCmp(k, gks[0]) < 0);
-      first.forEach(k => { html += card(k, lecName(k), groups[k]) });
-      html += '<div class="lrow"><button class="sub lec lgrp"><b>' + esc(groupName(gks)) + '</b><br><small>' + lockTag(all) + solvedIn(all) + ' / ' + all.length + ' سؤال' + lockNote(all) + '</small>' + bar(solvedIn(all), all.length) + '</button></div>';
-      ks = ks.filter(k => first.indexOf(k) < 0);
+    const act = (!pracMode ? groupsOf(sub) : []).map(g => ({g, keys: ks.filter(k => g.members.some(re => re.test(k)))})).filter(x => x.keys.length > 1);
+    if (openGroup && (openGroup.sid !== sub.id || !act[openGroup.idx])) openGroup = null;
+    if (openGroup) {
+      const gks = act[openGroup.idx].keys;
+      html = topBar() + BK('‹ المحاضرات') + crumb() + '<h2>' + icon(sub.name) + esc(groupName(gks)) + '</h2>';
+      gks.forEach(k => { html += card(k, lecName(k), groups[k]) });
+      app.innerHTML = html; bindTop(); on('#bk', () => { openGroup = null; lecturesView(sub) });
+      document.querySelectorAll('.lec').forEach(b => b.onclick = () => sectionsView(b.dataset.k));
+      return;
     }
+    const gcard = gi => { const gks = act[gi].keys, all = [].concat(...gks.map(k => groups[k])), bd = lecBadges(gks[0], false, true);
+      return '<div class="lrow"><button class="sub lec lgrp' + (bd ? ' hb' : '') + '" data-gi="' + gi + '"><b>' + esc(groupName(gks)) + '</b><br><small>' + lockTag(all) + solvedIn(all) + ' / ' + all.length + ' سؤال' + lockNote(all) + '</small>' + bar(solvedIn(all), all.length) + '</button>' + bd + '</div>' };
+    const doneG = new Set();
+    const cardG = k => { const gi = act.findIndex(x => x.keys.includes(k)); if (gi < 0) return card(k, lecName(k), groups[k]); if (doneG.has(gi)) return ''; doneG.add(gi); return gcard(gi) };
     if (/امتحانات السنين/.test(sub.name)) {
       [['امتحانات دفعة 35', /35/], ['امتحانات دفعة 34', /34/]].forEach(([t, re]) => {
         const part = ks.filter(k => re.test(k)); if (!part.length) return;
@@ -1281,10 +1291,10 @@ async function lecturesView(sub) {
         part.forEach(k => { html += card(k, lecName(k), groups[k]) });
       });
       ks.filter(k => !/3[45]/.test(k)).forEach(k => { html += card(k, lecName(k), groups[k]) });
-    } else ks.forEach(k => { html += card(k, lecName(k), groups[k]) });
+    } else ks.forEach(k => { html += cardG(k) });
   }
   app.innerHTML = html; bindTop(); on('#bk', backFromLec);
-  document.querySelectorAll('.lec').forEach(b => b.onclick = () => { if (b.classList.contains('lgrp')) { openGroup = {sid: sub.id}; lecturesView(sub) } else sectionsView(b.dataset.k) });
+  document.querySelectorAll('.lec').forEach(b => b.onclick = () => { if (b.classList.contains('lgrp')) { openGroup = {sid: sub.id, idx: +b.dataset.gi}; lecturesView(sub) } else sectionsView(b.dataset.k) });
 }
 
 // تصنيفات بتتعرض بين قوسين جنب MCQ/Written بدل ما تبقى قسم لوحدها
