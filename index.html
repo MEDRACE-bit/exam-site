@@ -547,6 +547,8 @@ const DINA_LEC = /^\s*(1\s*-\s*Physiology of the Synapse|5\s*-\s*Stretch|11\s*-\
 // علامات المحاضرات: [اسم المادة (regex أو null لكل المواد), اسم المحاضرة (regex), النص, اللون]
 // الألوان: blue | green | red | yellow | purple | orange | gray
 const isEmanLec = k => !!(k && curSub && curSub.year === 3 && /patho/i.test(curSub.name || '') && /^[\s\u200e\u200f]*4[\s\u200e\u200f]*-[\s\u200e\u200f]*Brain Tumors/i.test(k));
+const isCns3 = () => !!(curSub && curSub.year === 3 && /cns/i.test(curSub.block || ''));
+const LECRE = n => new RegExp('^[\\s\\u200e\\u200f]*' + n + '[\\s\\u200e\\u200f]*-', 'i');
 const LEC_TAGS = [
   [/physio/i, /^\s*12\s*-\s*Limbic/i, 'MCQ only', 'blue'],
   [/physio/i, /^\s*13\s*-\s*Memory/i, 'Written only', 'blue'],
@@ -554,11 +556,62 @@ const LEC_TAGS = [
   [/patho/i, /^[\s\u200e\u200f]*4[\s\u200e\u200f]*-[\s\u200e\u200f]*Brain Tumors/i, 'DR Eman', 'blue'],
   // [/physio/i, /^\s*3\s*-/, 'مهم جدًا', 'red'],
   // [null, /Stretch/i, 'Written only', 'blue'],
+  // درجات المحاضرات في الفاينل (CNS Final Content - 81 Marks)
+  [/anat/i, LECRE('1'), '2 Marks', 'green'],
+  [/anat/i, LECRE('2'), '1 Mark', 'green'],
+  [/anat/i, LECRE('3'), '1 Mark', 'green'],
+  [/anat/i, LECRE('4'), '3 Marks · shared', 'green'],
+  [/anat/i, LECRE('5'), '3 Marks · shared', 'green'],
+  [/anat/i, LECRE('6'), '2 Marks', 'green'],
+  [/anat/i, LECRE('7'), '1 Mark', 'green'],
+  [/anat/i, LECRE('8'), '1 Mark', 'green'],
+  [/anat/i, LECRE('9'), '1 Mark', 'green'],
+  [/anat/i, LECRE('10'), '1 Mark', 'green'],
+  [/anat/i, LECRE('11'), '2 Marks', 'green'],
+  [/histo/i, LECRE('2'), '1 Mark', 'green'],
+  [/histo/i, LECRE('3'), '1 Mark', 'green'],
+  [/histo/i, LECRE('4'), '2 Marks', 'green'],
+  [/histo/i, LECRE('5'), '1 Mark', 'green'],
+  [/histo/i, LECRE('6'), '2 Marks', 'green'],
+  [/bio/i, LECRE('1'), '1 Mark', 'green'],
+  [/bio/i, LECRE('2'), '3 Marks', 'green'],
+  [/physio/i, LECRE('1'), '2 Marks', 'green'],
+  [/physio/i, LECRE('4'), '2 Marks · shared', 'green'],
+  [/physio/i, LECRE('4B'), '2 Marks · shared', 'green'],
+  [/physio/i, LECRE('5'), '2 Marks', 'green'],
+  [/physio/i, LECRE('6'), '3 Marks · shared', 'green'],
+  [/physio/i, LECRE('7'), '3 Marks · shared', 'green'],
+  [/physio/i, LECRE('8'), '1 Mark', 'green'],
+  [/physio/i, LECRE('9'), '1 Mark', 'green'],
+  [/physio/i, LECRE('10'), '1 Mark', 'green'],
+  [/physio/i, LECRE('11'), '4 Marks', 'green'],
+  [/physio/i, LECRE('12'), '1 Mark', 'green'],
+  [/physio/i, LECRE('13'), '1 Mark', 'green'],
+  [/physio/i, LECRE('14'), '6 Marks', 'green'],
+  [/physio/i, LECRE('15'), '2 Marks', 'green'],
+  [/physio/i, LECRE('16'), '1 Mark', 'green'],
+  [/patho/i, LECRE('3'), '1 Mark', 'green'],
+  [/patho/i, LECRE('4'), '5 Marks', 'green'],
+  [/pharm/i, LECRE('2'), '1 Mark', 'green'],
+  [/pharm/i, LECRE('3'), '1 Mark', 'green'],
+  [/pharm/i, LECRE('4'), '2 Marks', 'green'],
+  [/pharm/i, LECRE('5'), '1 Mark', 'green'],
+  [/pharm/i, LECRE('6'), '2 Marks', 'green'],
+  [/pharm/i, LECRE('7'), '1 Mark', 'green'],
+  [/micro/i, LECRE('1'), '1 Mark', 'green'],
+  [/micro/i, LECRE('2'), '1 Mark', 'green'],
+  [/micro/i, LECRE('3'), '2 Marks', 'green'],
+  [/micro/i, LECRE('4'), '1 Mark · shared', 'green'],
+  [/micro/i, LECRE('5'), '1 Mark · shared', 'green'],
+  [/paras/i, LECRE('1'), '2 Marks', 'green'],
+  [/paras/i, LECRE('2'), '1 Mark', 'green'],
+  [/paras/i, LECRE('3'), '1 Mark · shared', 'green'],
+  [/paras/i, LECRE('4'), '1 Mark · shared', 'green'],
 ];
 const lecName = k => k === LEC_ALL ? 'كل المحاضرات' : (k || 'عام');
 const NOFINAL = [[/histo/i, 1], [/physio/i, 2], [/physio/i, 3], [/pharm/i, 1], [/patho/i, 1], [/patho/i, 2]];   // محاضرات CNS مش جاية في الفاينال
 const isNoFinal = k => { if (!k || !curSub || curSub.year !== 3 || !/cns/i.test(curSub.block || '')) return false; const m = /^[\s\u200e\u200f]*(\d+)[A-Za-z]?\s*-/.exec(k); return !!m && NOFINAL.some(([r, n]) => r.test(curSub.name || '') && n === +m[1]) };
-const lecBadges = (k, free) => { const b = []; if (k) LEC_TAGS.forEach(([sr, lr, txt, col]) => { if ((!sr || (curSub && sr.test(curSub.name || ''))) && lr.test(k)) b.push('<i class="t-' + (col || 'blue') + '">' + txt + '</i>') }); if (isNoFinal(k)) b.push('<i class="nf">isn\'t coming in the final</i>'); if (free) b.push('<i class="fr">MID 35 + FINAL 35 + MID 36</i>'); if (k && curSub && curSub.year === 3 && /physio/i.test(curSub.name || '')) { if (DINA_LEC.test(k)) b.push('DR dina'); if (WRITTEN_ONLY.test(k)) b.push('Written only') } return b.length ? '<span class="lbd">' + b.map(x => x.startsWith('<i') ? x : '<i>' + x + '</i>').join('') + '</span>' : '' };
+const lecBadges = (k, free) => { const b = []; if (k) LEC_TAGS.forEach(([sr, lr, txt, col]) => { if ((col !== 'green' || isCns3()) && (!sr || (curSub && sr.test(curSub.name || ''))) && lr.test(k)) b.push('<i class="t-' + (col || 'blue') + '">' + txt + '</i>') }); if (isNoFinal(k)) b.push('<i class="nf">isn\'t coming in the final</i>'); if (free) b.push('<i class="fr">MID 35 + FINAL 35 + MID 36</i>'); if (k && curSub && curSub.year === 3 && /physio/i.test(curSub.name || '')) { if (DINA_LEC.test(k)) b.push('DR dina'); if (WRITTEN_ONLY.test(k)) b.push('Written only') } return b.length ? '<span class="lbd">' + b.map(x => x.startsWith('<i') ? x : '<i>' + x + '</i>').join('') + '</span>' : '' };
 // لو المحاضرة محدّدة نوع أسئلة واحد (MCQ only / Written only) بنرجّع النوع ده، والنوع التاني بيتظلّل
 const lecOnly = k => { if (!k || !curSub) return ''; for (const [sr, lr, txt] of LEC_TAGS) { if ((!sr || sr.test(curSub.name || '')) && lr.test(k)) { if (/mcq only/i.test(txt)) return 'mcq'; if (/written only/i.test(txt)) return 'written' } } if (curSub.year === 3 && /physio/i.test(curSub.name || '') && WRITTEN_ONLY.test(k)) return 'written'; return '' };
 const solvedIn = a => a.filter(m => answered[m.id]).length;
