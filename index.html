@@ -543,7 +543,7 @@ const chOf = m => (m.chapter && m.chapter.trim()) || '';
 const WRITTEN_ONLY = /^\s*(10\s*-\s*Sleep|11\s*-\s*Basal Ganglia)/i;
 const DINA_LEC = /^\s*(1\s*-\s*Physiology of the Synapse|5\s*-\s*Stretch|11\s*-\s*Basal Ganglia)/i;
 const lecName = k => k === LEC_ALL ? 'كل المحاضرات' : (k || 'عام');
-const lecBadges = (k, free) => { const b = []; if (free) b.push('<i class="fr">MID 35 + FINAL 35</i>'); if (k && curSub && curSub.year === 3 && /physio/i.test(curSub.name || '')) { if (DINA_LEC.test(k)) b.push('DR dina'); if (WRITTEN_ONLY.test(k)) b.push('Written only') } return b.length ? '<span class="lbd">' + b.map(x => x.startsWith('<i') ? x : '<i>' + x + '</i>').join('') + '</span>' : '' };
+const lecBadges = (k, free) => { const b = []; if (free) b.push('<i class="fr">MID 35 + FINAL 35 + MID 36</i>'); if (k && curSub && curSub.year === 3 && /physio/i.test(curSub.name || '')) { if (DINA_LEC.test(k)) b.push('DR dina'); if (WRITTEN_ONLY.test(k)) b.push('Written only') } return b.length ? '<span class="lbd">' + b.map(x => x.startsWith('<i') ? x : '<i>' + x + '</i>').join('') + '</span>' : '' };
 const solvedIn = a => a.filter(m => answered[m.id]).length;
 const lockTag = a => (a.length && a.every(m => m.locked)) ? '🔒 ' : '';
 const lockN = a => a.filter(m => m.locked).length;
@@ -1092,14 +1092,14 @@ async function practicalView(key) {
 }
 
 // 3) subjects of a block
-const FREE_TAGS = ['MID 35', 'FINAL 35'];
+const FREE_TAGS = ['MID 35', 'FINAL 35', 'MID 36'];
 async function freeExamView(y, block) {
   view = 'freeexam'; curYear = y; curBlock = block; curSub = null; curLec = null;
   loading();
   const list = subs.filter(x => x.year === y && x.block === block);
   const res = await fetchAll(() => sb.from('questions').select('id,subject_id,type,source_tag').in('source_tag', FREE_TAGS).in('subject_id', list.map(x => x.id)).order('id'));
   if (res.error) { alert(accMsg(res.error)); return blocksView(y) }
-  let h = topBar() + BK('‹ البلوكات') + crumb() + '<h2>🎁 MID 35 / FINAL 35 (تجريبي)</h2>';
+  let h = topBar() + BK('‹ البلوكات') + crumb() + '<h2>🎁 MID 35 / FINAL 35 / MID 36 (تجريبي)</h2>';
   const rows = res.data || [], items = [];
   list.forEach(sub => {
     const mine = rows.filter(q => q.subject_id === sub.id);
@@ -1169,7 +1169,7 @@ async function lecturesView(sub) {
     if (le) h += '<p>حصلت مشكلة، حاول تاني</p>';
     else if (!(ls || []).filter(x => isPrac(x.chapter) === pracMode).length) h += '<p>لسه مفيش أسئلة في المادة دي</p>';
     else (ls || []).filter(x => isPrac(x.chapter) === pracMode).slice().sort((a, b) => lecCmp(a.chapter, b.chapter)).forEach(x => { let bt = (!pracMode && isFreeLec(sub, x.chapter)) ? '<button class="sub lec freel" data-k="' + esc(x.chapter.trim()) + '"><b>🎁 ' + esc(lecName(x.chapter)) + '</b><br><small>' + (sub.year === 1 ? 'هدية' : 'مجانية') + ' · ' + x.n + ' سؤال</small></button>' : '<button class="sub locked lkb"><b>🔒 ' + esc(lecName(x.chapter)) + '</b><br><small>' + x.n + ' سؤال</small></button>'; const bd = lecBadges(x.chapter), hasFree = !pracMode && !isFreeLec(sub, x.chapter) && x.fr > 0;
-      if (hasFree) h += '<div class="lrow"><div class="lmain">' + bt + bd.replace('class="lbd"', 'class="lbd lbdb"') + '</div><div class="sidecol"><button class="sub fside freel" data-k="' + esc(x.chapter.trim()) + '"><b>MID/FINAL 35</b><br><small>🎁 ' + x.fr + ' مجاني</small></button></div></div>';
+      if (hasFree) h += '<div class="lrow"><div class="lmain">' + bt + bd.replace('class="lbd"', 'class="lbd lbdb"') + '</div><div class="sidecol"><button class="sub fside freel" data-k="' + esc(x.chapter.trim()) + '"><b>MID/FINAL</b><br><small>🎁 ' + x.fr + ' مجاني</small></button></div></div>';
       else h += '<div class="lrow">' + (bd ? bt.replace('class="sub ', 'class="sub hb ') : bt) + bd + '</div>' });
     app.innerHTML = h; bindTop(); on('#bk', backFromLec);
     document.querySelectorAll('.lkb').forEach(b => b.onclick = () => lockedPrompt(pracMode ? 0 : sub.year, sub.block, () => lecturesView(sub)));
