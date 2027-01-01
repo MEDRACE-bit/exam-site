@@ -540,7 +540,7 @@ const lecCmp = (a, b) => { const x = lecRank(a), y = lecRank(b); return (x >= 0 
 // محاضرات الأسئلة المهمة فيها بتوقّع (الدكتور ما حدّدهاش): بتظهر "مهم" من غير "ركّز عليها الدكتور"
 const PREDICTED_KEY = new Set(['1 - Respiratory System', '2 - Development of the Urinary System', '1 - Lipids', '2 - Protein Chemistry', '3 - Carbohydrates', '4 - Biological Oxidation', '1 - Bacteria causing upper respiratory tract infections', '1 - Functional organization of the Kidney and renal blood flow', '2 - Urine Formation 1: Glomerular Filtration', '3 - Urine Formation 2: Glomerular Filtration', '7 - Glycolysis and Pyruvate Oxidation', '5 - Stretch reflexes I & II', '1 - Thinking', '8 - Krebs cycle', '1 - Basic pathology of CNS & Pathology of cerebrovascular diseases']);
 const chOf = m => (m.chapter && m.chapter.trim()) || '';
-const WRITTEN_ONLY = /^\s*(10\s*-\s*Sleep|11\s*-\s*Basal Ganglia)/i;
+const WRITTEN_ONLY = /^\s*(1\s*-\s*Physiology of the Synapse|5\s*-\s*Stretch|10\s*-\s*Sleep|11\s*-\s*Basal Ganglia)/i;
 const DINA_LEC = /^\s*(1\s*-\s*Physiology of the Synapse|5\s*-\s*Stretch|11\s*-\s*Basal Ganglia)/i;
 const lecName = k => k === LEC_ALL ? 'كل المحاضرات' : (k || 'عام');
 const NOFINAL = [[/histo/i, 1], [/physio/i, 2], [/physio/i, 3], [/pharm/i, 1], [/patho/i, 1], [/patho/i, 2]];   // محاضرات CNS مش جاية في الفاينال
